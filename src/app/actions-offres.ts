@@ -10,7 +10,7 @@ import { findDiscrimination } from "@/lib/discrimination";
 import { confirmedEmail, newApplicationEmail, newMessageEmail, reviewEmail, toReviewEmail } from "@/lib/email-modeles";
 import { establishmentSchema, jobSchema, parseForm, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { locate, officialCity } from "@/lib/lieu";
+import { locateAddress, officialCity } from "@/lib/lieu";
 import { notify, notifyCandidates, sendAlerts } from "@/lib/notifier";
 import { callAsUser, currentContext, currentUser, RuleError } from "@/lib/session";
 import { checkSiret } from "@/lib/siret";
@@ -199,7 +199,7 @@ export async function createEstablishment(_previous: FormState, data: FormData):
   await notify(async ({ legal, database }) => {
     const [check, point] = await Promise.all([
       checkSiret(input.siret),
-      locate(`${input.address} ${input.city}`).then((found) => found ?? locate(input.city, "municipality")),
+      locateAddress(input.address, input.city),
     ]);
     await database.saveEstablishmentCheck(id, check);
     if (point) await database.setSitePosition(id, point);

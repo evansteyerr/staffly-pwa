@@ -182,6 +182,7 @@ Décisions prises (à revoir si elles ne conviennent pas) :
 - Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
 - Un candidat retenu qui ne confirme pas n'est pas relancé, et l'établissement n'a pas de délai affiché.
 - Une urgence au-delà de 100 personnes : les suivantes la reçoivent le matin, pas avant.
+- Deux villes du même nom (Saint-Denis, par exemple) : le service des lieux en choisit une. Demander le code postal réglerait ce cas.
 - Brevo gratuit s'arrête à 300 e-mails par jour, connexions comprises : passer à une offre payante avant d'avoir beaucoup d'alertes.
 - On ne peut bloquer qu'un établissement qui a une offre sur le site. Bloquer à l'avance par nom ou SIRET reste à faire.
 - L'établissement ne peut pas chercher dans les profils : il reçoit des candidatures ou invite son vivier.
