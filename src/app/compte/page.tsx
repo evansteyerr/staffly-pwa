@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { leave } from "@/app/actions-compte";
 import { Ecran } from "@/components/Navigation";
 import { photosUrl } from "@/components/Offre";
 import { currentContext, currentUser } from "@/lib/session";
+import { Deconnexion } from "./Deconnexion";
 import { PhotoEtablissement } from "./PhotoEtablissement";
 import { Supprimer } from "./Supprimer";
 
@@ -22,9 +22,8 @@ export default async function Page() {
         </section>
       )}
       {context?.admin && <Link href="/admin" className="button secondaire mb-3">Admin</Link>}
-      <form action={leave}>
-        <button className="button secondaire">Se déconnecter</button>
-      </form>
+      {context?.establishment && <Link href="/alertes" className="button secondaire mb-3">Régler les alertes</Link>}
+      <Deconnexion />
       <h2 className="mt-10 mb-2 text-lg">Copie des données</h2>
       <p className="mb-4">Un fichier avec tout ce que le compte contient.</p>
       <a href="/compte/export" download className="button secondaire">Télécharger</a>

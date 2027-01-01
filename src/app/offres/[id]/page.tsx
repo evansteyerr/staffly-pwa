@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
+import { blockEstablishment } from "@/app/actions-alertes";
+import { BoutonAction } from "@/components/BoutonAction";
 import { Plan } from "@/components/Plan";
 import { Favori } from "@/components/Favori";
 import { Icone } from "@/components/Icones";
@@ -33,7 +35,7 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
   const context = await currentContext();
   const suite = `/offres/${job.id}`;
   const total = serviceTotal(job);
-  const canApply = job.open && !job.mine && !job.application && context?.role !== "etablissement";
+  const canApply = job.open && !job.mine && !job.application && !job.blocked && context?.role !== "etablissement";
   const rows: [string, React.ReactNode][] = [
     ["Contrat", CONTRATS[job.contract]],
     ["Quand", period(job)],
@@ -93,6 +95,14 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
         <p className="mt-6 text-sm text-muted">
           Convention collective HCR. L’établissement t’embauche et te paie directement. Postuler est gratuit.
         </p>
+        {context?.role === "candidat" && !job.mine && job.establishmentId && !job.blocked && (
+          <div className="mt-6">
+            <BoutonAction
+              run={blockEstablishment.bind(null, job.establishmentId, true)} label="Cacher mon profil à cet établissement"
+              confirm="Il ne verra plus ton profil, tes candidatures chez lui sont retirées, et tu ne reçois plus ses offres. Il n’est pas prévenu."
+            />
+          </div>
+        )}
       </div>
       <div className="bas fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white">
         <div className="mx-auto flex max-w-2xl items-center gap-4 px-4 py-3">
@@ -101,8 +111,10 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
           )}
           {job.mine ? (
             <Link href={`/etablissement/offres/${job.id}`} className="button principal">Voir les candidats</Link>
-          ) : job.application ? (
+          ) : job.application && !job.blocked ? (
             <Link href="/candidatures" className="button secondaire">Candidature : {CANDIDATURE[job.application].candidat.toLowerCase()}</Link>
+          ) : job.blocked ? (
+            <p className="flex-1 text-[15px]">Ton profil est caché à cet établissement. <Link href="/alertes" className="lien">Changer</Link></p>
           ) : !job.open ? (
             <p className="flex-1 text-center font-semibold">Offre fermée</p>
           ) : context?.role === "candidat" ? (

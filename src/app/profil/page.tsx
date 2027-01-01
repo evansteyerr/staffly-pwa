@@ -24,6 +24,8 @@ export default async function Page() {
   }
   const links = [
     ["/candidatures", "Mes candidatures"],
+    ["/disponibilites", "Mes disponibilités"],
+    ["/alertes", "Mes alertes"],
     ["/favoris", "Mes favoris"],
     ["/profil/modifier", "Mes informations"],
     ["/compte", "Compte et données"],

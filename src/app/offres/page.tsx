@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Navigation } from "@/components/Navigation";
 import { CarteOffre } from "@/components/Offre";
 import { Recherche } from "@/components/Recherche";
@@ -33,6 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/offres">) {
             {filtered ? "Enlève un filtre ou essaie une autre ville." : "Rien pour l’instant. Crée ton profil pour postuler dès la première offre."}
           </p>
         )}
+          <Link href="/alertes" className="button secondaire mx-auto mt-6 max-w-sm">Être prévenu des nouvelles offres</Link>
         </div>
       </main>
     </>

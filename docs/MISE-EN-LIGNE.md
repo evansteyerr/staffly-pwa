@@ -44,7 +44,9 @@ Pas avant la relecture des textes par un juriste. En attendant, essaie tout sur 
 2. Dans Vercel, ajoute `SUPABASE_PUBLISHABLE_KEY` (la clé publique), puis `OFFRES_OUVERTES` avec la valeur `oui`. Enlever `oui` referme tout.
 3. Crée ton compte sur le site, puis deviens admin :
    `insert into public.admins select id from auth.users where email = 'TON-E-MAIL';`
-4. Vérifie sur un vrai téléphone : lien de connexion, photo, carte, « Autour de moi », candidature, message.
+4. Notifications du téléphone, facultatif : sur ton ordinateur, lance `npx web-push generate-vapid-keys`, puis mets les deux clés dans Vercel (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`). Ne les change plus ensuite : chaque personne devrait réactiver ses notifications.
+5. Vérifie que la tâche `/api/cron/alertes` apparaît dans Vercel, à côté de la purge. Elle part vers 8 h en hiver, 9 h en été.
+6. Vérifie sur un vrai téléphone : lien de connexion, photo, carte, « Autour de moi », candidature, message, alerte urgente, notification (Android, et iPhone depuis l'écran d'accueil).
 
 ## Suivre l'objectif
 

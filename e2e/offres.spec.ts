@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createECDH, randomBytes } from "node:crypto";
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { decrypt } from "http_ece";
 import sharp from "sharp";
 import { openEnv } from "../scripts/env-local.mjs";
 
 const FAUX = openEnv.SUPABASE_URL;
-type Email = { to: { email: string }[]; subject: string; textContent: string };
+type Email = { to: { email: string }[]; subject: string; textContent: string; htmlContent: string };
 const emails = async (to: string) =>
   ((await (await fetch(`${FAUX}/emails`)).json()) as Email[]).filter((message) => message.to[0].email === to);
 const link = (message: Email) => message.textContent.match(/https?:\S+/)![0];
@@ -51,6 +53,11 @@ async function shot(page: Page, name: string) {
   await check(page);
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${name}.png` });
 }
+
+/** Clés du téléphone de Sophie, pour lire la notification chiffrée qu'il reçoit. */
+const device = createECDH("prime256v1");
+device.generateKeys();
+const authSecret = randomBytes(16);
 
 test.describe.configure({ mode: "serial" });
 let marie: Page, sophie: Page, admin: Page;
@@ -276,6 +283,154 @@ test("une ancienne offre se republie en changeant seulement la date", async () =
   await sophie.getByRole("button", { name: "Envoyer ma candidature" }).click();
   await expect(sophie.getByText("Candidature : envoyée")).toBeVisible();
   await shot(sophie, "postule");
+});
+
+test("disponibilités et alertes se règlent d'une touche", async () => {
+  await sophie.goto("/profil");
+  await sophie.getByRole("link", { name: "Mes disponibilités" }).click();
+  await sophie.getByRole("button", { name: "Je suis dispo ce soir" }).click();
+  await expect(sophie.getByRole("button", { name: "Tu es dispo ce soir" })).toBeVisible();
+  // Un jour de la semaine qui n'est ni aujourd'hui ni demain, pour ne pas toucher deux fois la même case.
+  const weekday = new Date(inDays(3)).toLocaleDateString("fr-FR", { weekday: "long", timeZone: "UTC" });
+  const habits = ["Soir", "Midi"].map((shift) => sophie.getByRole("button", { name: new RegExp(`^${shift} ?, chaque ${weekday}`) }));
+  for (const slot of habits) await slot.click();
+  await sophie.getByRole("button", { name: /^Soir ?, demain/ }).click();
+  await sophie.waitForLoadState("networkidle");
+  await sophie.reload();
+  for (const slot of [...habits, sophie.getByRole("button", { name: /^Soir ?, demain/ }), sophie.getByRole("button", { name: "Tu es dispo ce soir" })]) {
+    await expect(slot).toHaveAttribute("aria-pressed", "true");
+  }
+  await sophie.evaluate(() => scrollTo(0, 0));
+  await shot(sophie, "disponibilites");
+
+  // Le service de Google est injoignable ici : on remplace l'inscription de l'appareil, rien d'autre.
+  await sophie.context().grantPermissions(["geolocation", "notifications"]);
+  await sophie.addInitScript(({ endpoint, p256dh, auth }) => {
+    PushManager.prototype.subscribe = async () => ({ endpoint, keys: { p256dh, auth }, unsubscribe: async () => true }) as unknown as PushSubscription;
+  }, { endpoint: `${FAUX}/push/sophie`, p256dh: device.getPublicKey("base64url"), auth: authSecret.toString("base64url") });
+  await sophie.getByRole("link", { name: "Régler mes alertes" }).click();
+  await sophie.waitForURL("**/alertes");
+  await sophie.reload();
+  await expect(sophie.getByLabel(/offres urgentes/)).not.toBeChecked(); // rien sans l'avoir demandé
+  await sophie.getByLabel(/offres urgentes/).check();
+  await sophie.getByLabel(/nouvelles offres/).check();
+  await sophie.getByText("10 km", { exact: true }).click();
+  await sophie.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(sophie.getByText("C’est enregistré.")).toBeVisible();
+  await expect(sophie.getByLabel(/offres urgentes/)).toBeChecked();
+  await expect(sophie.getByLabel("10 km")).toBeChecked();
+  await shot(sophie, "alertes");
+  await sophie.getByRole("button", { name: "Activer les notifications" }).click();
+  await expect(sophie.getByText("Notifications activées.")).toBeVisible();
+  await shot(sophie, "alertes-appareil");
+});
+
+test("une urgence part tout de suite, par e-mail et sur le téléphone", async () => {
+  await marie.goto("/etablissement");
+  await marie.getByRole("link", { name: /Republier/ }).first().click();
+  await marie.getByLabel("Début").fill(inDays(1));
+  await marie.getByLabel(/Urgent/).check();
+  await marie.getByRole("button", { name: "Publier sans rien changer d’autre" }).click();
+  await expect(marie.getByText("Votre offre est en ligne.")).toBeVisible();
+  const alert = (await emails("sophie@exemple.fr")).at(-1)!;
+  expect(alert.subject).toMatch(/^Urgent, .*13,50/);
+  expect(alert.textContent).toContain("Proposé parce que c’est ton métier, tu es libre ce jour-là");
+  if (process.env.CAPTURES) {
+    const preview = await sophie.context().newPage(); // page vide : sans la protection du site, comme une messagerie
+    await preview.setContent(alert.htmlContent);
+    await preview.screenshot({ path: `${process.env.CAPTURES}/email-urgence.png` });
+    await preview.close();
+  }
+  expect(await emails("admin@exemple.fr")).toHaveLength(1); // son lien de connexion, aucune alerte
+
+  // Le vrai message chiffré, lu avec la clé du téléphone, puis donné au vrai service worker.
+  const pushes = (await (await fetch(`${FAUX}/push/liste`)).json()) as { urgency: string; body: string }[];
+  expect(pushes).toHaveLength(1);
+  expect(pushes[0].urgency).toBe("high");
+  const data = decrypt(Buffer.from(pushes[0].body, "base64"), { version: "aes128gcm", privateKey: device, authSecret }).toString();
+  expect(JSON.parse(data)).toEqual({ title: alert.subject, url: link(alert) });
+  const devtools = await sophie.context().newCDPSession(sophie);
+  const registration = new Promise<string>((found) => devtools.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+    if (registrations[0]) found(registrations[0].registrationId);
+  }));
+  await devtools.send("ServiceWorker.enable");
+  await devtools.send("ServiceWorker.deliverPushMessage", { origin: openEnv.SITE_URL, registrationId: await registration, data });
+  await expect.poll(() => sophie.evaluate(async () =>
+    (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title }) => title))).toEqual([alert.subject]);
+
+  // Le résumé du matin ne répète pas ce qui est déjà parti.
+  const cron = (key: string) => sophie.request.get("/api/cron/alertes", { headers: { authorization: `Bearer ${key}` } });
+  expect((await cron("faux")).status()).toBe(401);
+  expect(await (await cron(openEnv.CRON_SECRET)).json()).toEqual({ sent: 0 });
+});
+
+test("vivier : garder, noter, inviter", async () => {
+  await marie.getByRole("link", { name: /Serveur ou serveuse[^]*Pourvue/ }).first().click();
+  await marie.getByRole("button", { name: "Garder dans mon vivier" }).click();
+  await marie.getByRole("link", { name: "votre vivier" }).click();
+  await marie.getByLabel("Votre note").fill("Très à l’aise en terrasse.");
+  await marie.getByRole("button", { name: "Enregistrer la note" }).click();
+  await expect(marie.getByText("Note enregistrée.")).toBeVisible();
+  await expect(marie.getByLabel("Votre note")).toHaveValue("Très à l’aise en terrasse.");
+  await shot(marie, "vivier");
+  await marie.getByRole("button", { name: /Serveur ou serveuse/ }).click();
+  await expect(marie.getByText("invitation envoyée")).toBeVisible();
+  expect((await emails("sophie@exemple.fr")).at(-1)!.subject).toContain("pense à toi");
+  await sophie.goto("/alertes");
+  await expect(sophie.getByRole("heading", { name: "Ils gardent ton profil" })).toBeVisible();
+  await shot(sophie, "alertes-vivier");
+});
+
+test("urgence : elle postule, il choisit, elle confirme, l'offre se ferme", async () => {
+  await sophie.goto("/candidatures");
+  await expect(sophie.getByRole("heading", { name: "Ils t’invitent à postuler" })).toBeVisible();
+  await shot(sophie, "invitation");
+  await sophie.getByRole("link", { name: "Serveur ou serveuse" }).first().click();
+  await sophie.getByRole("button", { name: "Postuler" }).click();
+  await sophie.getByRole("button", { name: "Envoyer ma candidature" }).click();
+  await expect(sophie.getByText("Candidature : envoyée")).toBeVisible();
+
+  await marie.goto(link((await emails("marie@exemple.fr")).at(-1)!));
+  await expect(marie.getByText("Libre ce jour-là")).toBeVisible();
+  await shot(marie, "candidat-libre");
+  await marie.getByRole("button", { name: "Retenir" }).click();
+  await marie.getByRole("button", { name: "Oui, retenir" }).click();
+  await expect(marie.getByRole("heading", { name: "Retenues (1)" })).toBeVisible();
+  expect((await emails("sophie@exemple.fr")).at(-1)!.textContent).toContain("confirme ta venue");
+  await sophie.goto("/candidatures");
+  await shot(sophie, "confirmer-venue");
+  await sophie.getByRole("button", { name: "Je confirme ma venue" }).first().click();
+  await expect(sophie.getByText("Tu as confirmé ta venue.")).toBeVisible();
+  expect((await emails("marie@exemple.fr")).at(-1)!.subject).toContain("Sophie confirme");
+  await marie.reload();
+  await expect(marie.getByText("A confirmé sa venue")).toBeVisible();
+  await expect(marie.getByText("Pourvue", { exact: true })).toBeVisible();
+  await shot(marie, "venue-confirmee");
+});
+
+test("cacher son profil, et arrêter les alertes sans se connecter", async () => {
+  const offer = link((await emails("sophie@exemple.fr")).find(({ subject }) => subject.startsWith("Urgent"))!);
+  await sophie.goto(offer);
+  await sophie.getByRole("button", { name: "Cacher mon profil à cet établissement" }).click();
+  await sophie.getByRole("button", { name: /^Oui/ }).click();
+  await expect(sophie.getByText("Ton profil est caché à cet établissement.")).toBeVisible();
+  await shot(sophie, "offre-bloquee");
+  await marie.reload();
+  await expect(marie.getByRole("heading", { name: "Sophie" })).toHaveCount(0);
+  await marie.goto("/etablissement/vivier");
+  await expect(marie.getByText("Personne pour l’instant.")).toBeVisible();
+  await sophie.goto("/alertes");
+  await shot(sophie, "alertes-blocage");
+  await sophie.getByRole("button", { name: "Débloquer" }).click();
+  await expect(sophie.getByRole("button", { name: "Débloquer" })).toHaveCount(0);
+
+  const mail = (await emails("sophie@exemple.fr")).find(({ subject }) => subject.startsWith("Urgent"))!;
+  await admin.goto(mail.textContent.match(/https?:\S+arreter\S+/)![0]); // n'importe quel téléphone
+  await admin.getByRole("button", { name: "Arrêter les alertes" }).click();
+  await expect(admin.getByText("C’est arrêté")).toBeVisible();
+  await shot(admin, "alertes-arretees");
+  await sophie.reload();
+  await expect(sophie.getByLabel(/offres urgentes/)).not.toBeChecked();
 });
 
 test("export, déconnexion et suppression du compte", async () => {

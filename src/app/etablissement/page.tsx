@@ -42,6 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/etablissement">
           </p>
         )}
         <Link href="/etablissement/offres/nouvelle" className="button principal">Publier une offre</Link>
+        <Link href="/etablissement/vivier" className="button secondaire">Mon vivier</Link>
       </div>
       <ul className="mt-6 divide-y divide-line border-t border-line">
         {jobs.map((job) => (

@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import { hours, period, replyDelay, serviceTotal } from "@/lib/affichage";
 import { findDiscrimination } from "@/lib/discrimination";
 import { jobSchema, parseForm, safeNext } from "@/lib/formulaires";
+import { isNight } from "@/lib/notifier";
+import { isPushAddress } from "@/lib/push";
 
 const extra = { contract: "extra", payUnit: "heure", payAmount: 13.5, serviceHours: 5.5 } as const;
 
@@ -49,4 +51,19 @@ test("on ne revient après connexion que sur nos pages", () => {
   expect(safeNext("/messages")).toBe("/messages");
   expect(safeNext("https://exemple.com")).toBeNull();
   expect(safeNext("//exemple.com")).toBeNull();
+});
+
+test("une notification ne part que vers les services des navigateurs", () => {
+  for (const good of ["https://fcm.googleapis.com/fcm/send/a", "https://web.push.apple.com/a", "https://updates.push.services.mozilla.com/a", "https://wns2-par02p.notify.windows.com/w"]) {
+    expect(isPushAddress(good), good).toBe(true);
+  }
+  for (const bad of ["http://fcm.googleapis.com/a", "https://localhost/a", "https://169.254.169.254/", "https://fcm.googleapis.com.exemple.fr/a", "https://fcm.googleapis.com:8443/a", "https://exemple.fr/push.apple.com", "rien", null]) {
+    expect(isPushAddress(bad), String(bad)).toBe(false);
+  }
+});
+
+test("la nuit va de 21 h à 8 h à Paris, été comme hiver", () => {
+  const at = (date: string) => isNight(new Date(date));
+  expect([at("2027-01-10T06:59:00Z"), at("2027-01-10T07:00:00Z"), at("2027-01-10T19:59:00Z"), at("2027-01-10T20:00:00Z")]).toEqual([true, false, false, true]);
+  expect([at("2027-07-10T05:59:00Z"), at("2027-07-10T06:00:00Z"), at("2027-07-10T18:59:00Z"), at("2027-07-10T19:00:00Z")]).toEqual([true, false, false, true]);
 });

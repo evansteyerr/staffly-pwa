@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
         ],
       },
       // Ces adresses contiennent un jeton personnel : elles ne doivent pas fuiter ailleurs.
-      ...["/confirmer/:path*", "/desinscription/:path*", "/entrer"].map((source) => ({
+      ...["/confirmer/:path*", "/desinscription/:path*", "/alertes/arreter/:path*", "/entrer"].map((source) => ({
         source,
         headers: [
           { key: "Referrer-Policy", value: "same-origin" },

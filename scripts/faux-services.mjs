@@ -13,7 +13,10 @@ const KEY = "cle-locale-de-test";
 const PUBLIC_KEY = "cle-publique-de-test";
 const db = await createDatabase();
 if (process.env.DEMO) await addExamples(db);
+// Les tests passent à toute heure : ici, il fait toujours jour.
+await db.exec("create or replace function private.is_night() returns boolean language sql stable set search_path = '' as 'select false'");
 const emails = [];
+const pushes = [];
 let emailsDown = false;
 
 const loginTokens = new Map(); // jeton de connexion -> compte
@@ -96,7 +99,7 @@ createServer(async (request, response) => {
       const role = apikey === KEY ? "service_role" : claims ? "authenticated" : "anon";
       const args = await read(request);
       const names = Object.keys(args);
-      if (!names.every((name) => /^[a-z_]+$/.test(name))) return send(400, { message: "Argument" });
+      if (!names.every((name) => /^[a-z0-9_]+$/.test(name))) return send(400, { message: "Argument" });
       const { rows, setof } = await db.transaction(async (tx) => {
         await tx.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""]);
         const list = names.map((name, index) => `${name} => $${index + 1}`).join(", ");
@@ -147,6 +150,16 @@ createServer(async (request, response) => {
       const link = message.textContent.match(/https?:\S+/)?.[0];
       console.log(`E-mail pour ${message.to[0].email} : ${link}`);
       return send(201, { messageId: String(emails.length) });
+    }
+    // Service de notification : garde le message chiffré, ou répond que l'appareil n'existe plus.
+    if (url.pathname.startsWith("/push/")) {
+      if (request.method === "GET") return send(200, pushes);
+      if (url.pathname === "/push/mort") return send(410, {});
+      if (!/^vapid t=\S+, ?k=\S+$/.test(request.headers.authorization ?? "")) return send(403, {});
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      pushes.push({ to: url.pathname, urgency: request.headers.urgency, body: Buffer.concat(chunks).toString("base64") });
+      return send(201, {});
     }
     if (url.pathname === "/emails") return send(200, emails);
     // Réservé aux tests : lire la base et simuler une panne d'e-mail.

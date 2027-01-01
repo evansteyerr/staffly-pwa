@@ -4,15 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { openDatabase } from "@/lib/base";
-import { getLegal, getProduct } from "@/lib/config";
+import { getProduct } from "@/lib/config";
 import { findDiscrimination } from "@/lib/discrimination";
-import { sendEmail } from "@/lib/email";
-import {
-  newApplicationEmail, newMessageEmail, reviewEmail, statusEmail, toReviewEmail, type Email,
-} from "@/lib/email-modeles";
+import { confirmedEmail, newApplicationEmail, newMessageEmail, reviewEmail, toReviewEmail } from "@/lib/email-modeles";
 import { establishmentSchema, jobSchema, parseForm, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
 import { locate } from "@/lib/lieu";
+import { notify, notifyCandidates, sendAlerts } from "@/lib/notifier";
 import { callAsUser, currentContext, currentUser, RuleError } from "@/lib/session";
 import { checkSiret } from "@/lib/siret";
 import type { ApplicationStatus } from "@/lib/types";
@@ -30,6 +28,7 @@ const MESSAGES: Record<string, string> = {
   OFFRE_FIGEE: "Cette offre est déjà publiée, elle ne peut plus changer. Retirez-la et créez-en une autre.",
   STATUT_INTERDIT: "Cette candidature a déjà reçu une réponse.",
   CONVERSATION_FERMEE: "Cette conversation est fermée.",
+  ETABLISSEMENT_BLOQUE: "Tu as caché ton profil à cet établissement. Débloque-le dans tes alertes pour postuler.",
   COMPTE_SUSPENDU: "Ce compte est suspendu.",
 };
 
@@ -38,37 +37,6 @@ function explain(error: unknown, fallback: string) {
   console.error(fallback, error);
   return fallback;
 }
-
-type Mailer = {
-  config: NonNullable<ReturnType<typeof getProduct>>;
-  legal: NonNullable<ReturnType<typeof getLegal>>;
-  database: ReturnType<typeof openDatabase>;
-};
-
-/** L'action est déjà enregistrée : un e-mail en panne est noté, il n'annule rien. */
-async function notify(work: (mailer: Mailer) => Promise<{ to: string; content: Email }[]>) {
-  const config = getProduct();
-  const legal = getLegal();
-  if (!config || !legal) return;
-  try {
-    const messages = await work({ config, legal, database: openDatabase(config) });
-    const results = await Promise.allSettled(messages.map(({ to, content }) => sendEmail(config, to, content)));
-    for (const result of results) {
-      if (result.status === "rejected") console.error("E-mail non envoyé :", result.reason);
-    }
-  } catch (error) {
-    console.error("Notification impossible :", error);
-  }
-}
-
-const notifyCandidates = (applications: string[]) =>
-  notify(async ({ config, legal, database }) => {
-    const mails = await Promise.all(applications.map((id) => database.applicationMail(id)));
-    return mails.flatMap((mail) => {
-      const content = statusEmail({ ...mail, url: `${config.SITE_URL}/candidatures`, editor: legal.LEGAL_NAME });
-      return content ? [{ to: mail.candidateEmail, content }] : [];
-    });
-  });
 
 // ------------------------------------------------------------------ Candidat
 
@@ -84,9 +52,10 @@ export async function apply(job: string, _previous: FormState, data: FormData): 
     return { status: "failed", message: explain(error, "Ta candidature n’est pas partie. Réessaie dans une minute."), values: { message } };
   }
   await notify(async ({ config, legal, database }) => {
-    const mail = await database.applicationMail(id);
+    const mail = await database.applicationMail(id, "applications");
     const url = `${config.SITE_URL}/etablissement/offres/${mail.jobId}`;
-    return mail.memberEmails.map((to) => ({ to, content: newApplicationEmail({ ...mail, url, editor: legal.LEGAL_NAME }) }));
+    const content = newApplicationEmail({ ...mail, url, editor: legal.LEGAL_NAME });
+    return mail.members.map(({ id: profile, email: to }) => ({ to, profile, content, url }));
   });
   revalidatePath(`/offres/${job}`);
   return { status: "done" };
@@ -99,6 +68,25 @@ export async function withdraw(application: string): Promise<FormState> {
     return { status: "failed", message: explain(error, "Ta candidature n’est pas retirée. Réessaie dans une minute.") };
   }
   revalidatePath("/candidatures");
+  return { status: "done" };
+}
+
+/** La personne retenue confirme : une offre urgente se ferme, et les autres ont leur réponse. */
+export async function confirmComing(application: string): Promise<FormState> {
+  let refused: string[];
+  try {
+    refused = await callAsUser<string[]>("confirm_application", { p_application: application });
+  } catch (error) {
+    return { status: "failed", message: explain(error, "Ta confirmation n’est pas partie. Réessaie dans une minute.") };
+  }
+  await notify(async ({ config, legal, database }) => {
+    const mail = await database.applicationMail(application, "applications");
+    const url = `${config.SITE_URL}/etablissement/offres/${mail.jobId}`;
+    const content = confirmedEmail({ ...mail, url, editor: legal.LEGAL_NAME });
+    return mail.members.map(({ id: profile, email: to }) => ({ to, profile, content, url }));
+  });
+  await notifyCandidates(refused);
+  revalidatePath("/", "layout");
   return { status: "done" };
 }
 
@@ -129,12 +117,14 @@ export async function sendMessage(application: string, _previous: FormState, dat
   if (first) {
     const fromCandidate = (await currentContext())?.role === "candidat";
     await notify(async ({ config, legal, database }) => {
-      const mail = await database.applicationMail(application);
+      const mail = await database.applicationMail(application, "messages");
+      const url = `${config.SITE_URL}/messages/${application}`;
       const content = newMessageEmail({
         from: fromCandidate ? mail.firstName : mail.establishment, skill: mail.skill, toCandidate: !fromCandidate,
-        url: `${config.SITE_URL}/messages/${application}`, editor: legal.LEGAL_NAME,
+        url, editor: legal.LEGAL_NAME,
       });
-      return (fromCandidate ? mail.memberEmails : [mail.candidateEmail]).map((to) => ({ to, content }));
+      const people = fromCandidate ? mail.members : mail.candidate ? [mail.candidate] : [];
+      return people.map(({ id: profile, email: to }) => ({ to, profile, content, url }));
     });
   }
   revalidatePath(`/messages/${application}`);
@@ -232,8 +222,9 @@ export async function saveJob(_previous: JobState, data: FormData): Promise<JobS
   if (publish && warning.length > 0 && data.get("relu") !== "on") return { status: "invalid", warning };
 
   const id = data.get("id");
+  let saved: string;
   try {
-    await callAsUser("save_job", {
+    saved = await callAsUser<string>("save_job", {
       p_id: typeof id === "string" && id ? id : null,
       p_skill: job.skill, p_contract: job.contract, p_starts_on: job.startsOn, p_ends_on: job.endsOn,
       p_shift: job.shift, p_schedule: job.schedule, p_service_hours: job.serviceHours, p_urgent: job.urgent, p_weekly_hours: job.weeklyHours, p_pay_amount: job.payAmount,
@@ -257,6 +248,10 @@ export async function saveJob(_previous: JobState, data: FormData): Promise<JobS
     const message = explain(error, "Votre offre n’est pas enregistrée. Réessayez dans une minute.");
     if (error instanceof RuleError && error.message === "DATE_PASSEE") return { status: "invalid", errors: { startsOn: message } };
     return { status: "failed", message };
+  }
+  if (publish && job.urgent) {
+    // L'offre est en ligne : une alerte en panne ne doit pas faire croire le contraire.
+    await sendAlerts(saved, 100).catch((error) => console.error("Alertes urgentes impossibles :", error));
   }
   redirect(`/etablissement?offre=${publish ? "publiee" : "brouillon"}`);
 }

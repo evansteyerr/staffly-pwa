@@ -44,7 +44,12 @@ export type JobDetail = Job & {
   open: boolean; mine: boolean; application: ApplicationStatus | null;
   /** Délai médian de réponse. Null s'il n'y a pas assez de candidatures pour le mesurer. */
   replyHours: number | null;
+  /** Absents pour un visiteur. */
+  establishmentId?: string;
+  blocked?: boolean;
 };
+/** Offre proposée par une alerte. `free` : null si la personne n'a pas indiqué ses disponibilités. */
+export type AlertJob = Job & { free: boolean | null };
 export type MyJob = Job & { applications: number; unseen: number };
 export type FlaggedJob = Job & { terms: string[] };
 
@@ -55,6 +60,8 @@ export type MyApplication = {
   job: Job | null;
   address: string | null;
   phone: string | null;
+  confirmedAt: string | null;
+  toConfirm: boolean;
 };
 export type ReceivedApplication = {
   id: string;
@@ -68,6 +75,25 @@ export type ReceivedApplication = {
   email: string | null;
   phone: string | null;
   skills: string[];
+  confirmedAt: string | null;
+  /** Pour un extra : libre ce jour-là ? Null si le candidat n'a rien indiqué. */
+  free: boolean | null;
+  kept: boolean;
+};
+export type Availability = { week: string[]; days: { day: string; midi: boolean; soir: boolean }[] };
+type Named = { id: string; name: string };
+export type NotificationSettings = {
+  offers: boolean; urgent: boolean; night: boolean; applications: boolean; messages: boolean;
+  radius: number; blocked: Named[]; pools: Named[];
+};
+export type Talent = {
+  id: string;
+  note: string | null;
+  firstName: string;
+  city: string;
+  experience: keyof typeof EXPERIENCES;
+  skills: string[];
+  jobs: (Pick<Job, "id" | "skill" | "startsOn" | "endsOn" | "contract"> & { invited: boolean })[];
 };
 export type Context = {
   role: "candidat" | "etablissement";

@@ -10,7 +10,8 @@ export default defineConfig({
   // Le même site, fermé (pré-inscription) puis ouvert (offres).
   projects: [
     { name: "ferme", testMatch: "preinscription.spec.ts", use: { ...devices["Pixel 7"] } },
-    { name: "ouvert", testMatch: "offres.spec.ts", use: { ...devices["Pixel 7"], baseURL: openEnv.SITE_URL } },
+    // « chromium » : le vrai navigateur sans fenêtre. La version allégée refuse toute notification.
+    { name: "ouvert", testMatch: "offres.spec.ts", use: { ...devices["Pixel 7"], channel: "chromium", baseURL: openEnv.SITE_URL } },
   ],
   webServer: [
     { command: "node scripts/faux-services.mjs", url: "http://localhost:4010/emails" },

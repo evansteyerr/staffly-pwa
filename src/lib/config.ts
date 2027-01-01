@@ -58,6 +58,13 @@ export function getProduct(): (ServiceConfig & z.infer<typeof productSchema>) | 
   return config && { ...config, ...product.data };
 }
 
+/** Clés des notifications (npx web-push generate-vapid-keys). Null : seuls les e-mails partent. */
+export function getPush() {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  return publicKey && privateKey ? { publicKey, privateKey } : null;
+}
+
 /** Cookie de session : illisible par les scripts, envoyé seulement à notre site. */
 export const cookieOptions = (url: string) =>
   ({ path: "/", sameSite: "lax", httpOnly: true, secure: url.startsWith("https:") }) as const;

@@ -1,6 +1,6 @@
 # Staffly : plan, schéma et décisions
 
-État au 1er janvier 2027 : **phase 0 codée et testée en local, pas encore en ligne.**
+État au 1er janvier 2027 : **phases 0, 1 et 2 codées et testées en local, rien n’est encore en ligne.**
 Voir aussi la [mise en ligne](MISE-EN-LIGNE.md). La stratégie et les prix restent hors du dépôt, qui est public.
 
 ## 1. Décisions à prendre
@@ -166,7 +166,26 @@ Décisions prises :
 - Pas de blocage ni de signalement dans les messages.
 - Textes légaux à relire par le juriste avant d'ouvrir.
 
-**Phase 2** : disponibilités, alertes, vivier.
+**Phase 2 : disponibilités, alertes, vivier**
+
+Décisions prises (à revoir si elles ne conviennent pas) :
+- Disponibilités : midi ou soir, par jour de la semaine, avec des exceptions datées. « Dispo ce soir » ne vaut que pour aujourd'hui. Le planning reste privé : l'établissement voit seulement si la personne est libre le jour de l'extra auquel elle postule. Sans rien d'indiqué, on ne dit rien.
+- Alertes d'offres : jamais sans l'avoir demandé. Critères : métier, distance depuis le centre de la ville, et pour un extra, disponibilité. Aucun score. Chaque alerte dit pourquoi elle est proposée.
+- Une urgence part tout de suite, à 100 personnes au plus. De 21 h à 8 h, seulement à qui l'accepte ; les autres la reçoivent le matin. Les autres offres : un seul e-mail le matin, dix offres au plus.
+- Urgence : l'établissement choisit, le candidat confirme sa venue, l'offre se ferme et les autres reçoivent une réponse.
+- E-mail toujours, notification du téléphone en plus si la personne l'active. Pas de SMS, payant.
+- Vivier : seulement des gens qui ont postulé dans l'établissement, sans leurs coordonnées. Le candidat voit qui le garde, peut se retirer, et trouve les notes dans la copie de ses données. Effacé après 2 ans.
+- Bloquer un établissement retire ses candidatures chez lui et lui cache le profil. Il n'est pas prévenu.
+
+**Ce qui manque encore à la phase 2**
+- Les notifications n'ont jamais traversé les vrais services de Google ou d'Apple : l'envoi chiffré est testé jusqu'à un faux service, et l'affichage dans Chromium. À essayer sur un vrai Android et un vrai iPhone.
+- Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
+- Un candidat retenu qui ne confirme pas n'est pas relancé, et l'établissement n'a pas de délai affiché.
+- Une urgence au-delà de 100 personnes : les suivantes la reçoivent le matin, pas avant.
+- Brevo gratuit s'arrête à 300 e-mails par jour, connexions comprises : passer à une offre payante avant d'avoir beaucoup d'alertes.
+- On ne peut bloquer qu'un établissement qui a une offre sur le site. Bloquer à l'avance par nom ou SIRET reste à faire.
+- L'établissement ne peut pas chercher dans les profils : il reçoit des candidatures ou invite son vivier.
+
 **Phase 3** : admin complet, missions, pointage, évaluations, litiges.
 **Phase 4** : paiements, référencement, statistiques par ville.
 

@@ -1,6 +1,7 @@
 import type { Role } from "./preinscription";
 import { NOM } from "./marque";
-import type { ApplicationStatus } from "./types";
+import { distance, hours, pay, period, soon } from "./affichage";
+import type { AlertJob, ApplicationStatus } from "./types";
 
 const COPY = {
   candidat: {
@@ -32,14 +33,15 @@ function layout(input: {
   subject: string;
   title: string;
   body: string;
+  list?: (Link & { lines: string[] })[];
   button?: Link;
   note?: string;
   editor: string;
   footer?: Link;
 }): Email {
-  const { subject, title, body, button, note, editor, footer } = input;
+  const { subject, title, body, list = [], button, note, editor, footer } = input;
   const signature = `${NOM}, édité par ${editor}`;
-  const text = [title, body, button && `${button.label} : ${button.url}`, note, footer && `${footer.label} : ${footer.url}`, signature];
+  const text = [title, body, ...list.map((item) => [item.label, ...item.lines, item.url].join("\n")), button && `${button.label} : ${button.url}`, note, footer && `${footer.label} : ${footer.url}`, signature];
   return {
     subject: subject.replace(/\s+/g, " "),
     text: `${text.filter(Boolean).join("\n\n")}\n`,
@@ -49,6 +51,7 @@ function layout(input: {
 <div style="background:#ffffff;border-radius:8px;padding:28px 24px">
 <h1 style="font-size:26px;margin:0 0 12px">${escape(title)}</h1>
 <p style="font-size:16px;line-height:1.5;margin:0">${escape(body)}</p>
+${list.map((item) => `<div style="border-top:1px solid #d5dae6;margin:18px 0 0;padding:16px 0 0;font-size:16px;line-height:1.5"><a href="${escape(item.url)}" style="color:#14307a;font-size:18px;font-weight:bold">${escape(item.label)}</a>${item.lines.map((line) => `<br>${escape(line)}`).join("")}</div>`).join("")}
 ${button ? `<a href="${escape(button.url)}" style="display:inline-block;background:#ffc82e;color:#14307a;font-weight:bold;font-size:16px;text-decoration:none;padding:15px 22px;border-radius:8px;margin:24px 0 0">${escape(button.label)}</a>` : ""}
 ${note ? `<p style="font-size:14px;line-height:1.5;color:#59617a;margin:24px 0 0">${escape(note)}</p>` : ""}
 </div>
@@ -99,6 +102,7 @@ export function statusEmail(input: {
   firstName: string;
   skill: string;
   establishment: string;
+  urgent?: boolean;
   url: string;
   editor: string;
 }): Email | null {
@@ -117,7 +121,7 @@ export function statusEmail(input: {
     retenue: [
       `${establishment} a retenu ta candidature`,
       `C’est oui, ${firstName}`,
-      `${establishment} te retient pour « ${skill} ». Avant de commencer, demande ton contrat écrit : c’est l’établissement qui t’embauche et te déclare.`,
+      `${establishment} te retient pour « ${skill} ». ${input.urgent ? "C’est urgent : confirme ta venue dans tes candidatures. " : ""}Avant de commencer, demande ton contrat écrit : c’est l’établissement qui t’embauche et te déclare.`,
     ],
     refusee: [
       `Ta candidature chez ${establishment}`,
@@ -162,5 +166,52 @@ export const toReviewEmail = (input: { name: string; url: string; editor: string
     title: "Un établissement attend votre validation",
     body: `${input.name} vient de s’inscrire.`,
     button: { label: "Ouvrir les validations", url: input.url },
+    editor: input.editor,
+  });
+
+/** « Proposé parce que… » : seulement des faits que la personne a donnés elle-même. */
+export const reasons = (job: Pick<AlertJob, "free" | "distance" | "city">) =>
+  ["c’est ton métier", job.free && "tu es libre ce jour-là", job.distance == null ? `c’est à ${job.city}` : `c’est ${distance(job.distance)}`]
+    .filter(Boolean).join(", ");
+
+export function alertEmail(input: { firstName: string; jobs: AlertJob[]; site: string; stopUrl: string; editor: string }) {
+  const { firstName, jobs, site, stopUrl, editor } = input;
+  const [job] = jobs;
+  const alone = jobs.length === 1;
+  const urgent = alone && job.urgent;
+  return layout({
+    subject: urgent ? `Urgent, ${soon(job.startsOn)} : ${job.skill}, ${pay(job)}`
+      : alone ? `${job.skill} à ${job.city}, ${pay(job)}` : `${jobs.length} offres pour toi`,
+    title: urgent ? `On a besoin de toi, ${firstName}` : alone ? `Une offre pour toi, ${firstName}` : `${jobs.length} offres pour toi, ${firstName}`,
+    body: urgent ? "L’établissement choisit parmi ceux qui postulent. Réponds vite si ça te va." : "Arrivées ces derniers jours, près de chez toi.",
+    list: jobs.map((item) => ({
+      label: `${item.urgent ? "Urgent : " : ""}${item.skill}`,
+      url: `${site}/offres/${item.id}`,
+      lines: [
+        `${item.establishment}, ${item.city}`, `${period(item)}, ${hours(item).toLowerCase()}`, pay(item),
+        `Proposé parce que ${reasons(item)}.`,
+      ],
+    })),
+    button: alone ? { label: "Voir l’offre", url: `${site}/offres/${job.id}` } : { label: "Voir toutes les offres", url: `${site}/offres` },
+    editor,
+    footer: { label: "Ne plus recevoir d’alertes", url: stopUrl },
+  });
+}
+
+export const invitationEmail = (input: { firstName: string; skill: string; establishment: string; url: string; editor: string }) =>
+  layout({
+    subject: `${input.establishment} pense à toi : ${input.skill}`,
+    title: `${input.establishment} pense à toi, ${input.firstName}`,
+    body: `Tu as déjà postulé chez eux. Ils te proposent une nouvelle offre : ${input.skill}. Tu es libre de dire non.`,
+    button: { label: "Voir l’offre", url: input.url },
+    editor: input.editor,
+  });
+
+export const confirmedEmail = (input: { firstName: string; skill: string; url: string; editor: string }) =>
+  layout({
+    subject: `${input.firstName} confirme : ${input.skill}`,
+    title: `${input.firstName} confirme sa venue`,
+    body: `Votre offre « ${input.skill} » est fermée et les autres candidats ont reçu une réponse. Il reste à faire le contrat et la déclaration d’embauche (DPAE) avant le début du travail.`,
+    button: { label: "Voir ses coordonnées", url: input.url },
     editor: input.editor,
   });

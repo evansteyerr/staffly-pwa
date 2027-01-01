@@ -1,7 +1,7 @@
 # Staffly
 
 L'emploi en restauration et hôtellerie, partout en France.
-État : **phase 0, page de pré-inscription**. Rien n'est encore en ligne.
+État : **phases 0 à 2, testées en local**. Rien n'est encore en ligne.
 
 ## Essayer sans créer de compte
 

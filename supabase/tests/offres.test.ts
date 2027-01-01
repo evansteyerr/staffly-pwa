@@ -10,7 +10,8 @@ beforeAll(async () => {
 const TABLES = [
   "profiles", "admins", "candidates", "candidate_private", "candidate_skills", "establishments",
   "establishment_checks", "members", "sites", "site_private", "jobs", "applications", "audit_log",
-  "favorites", "messages",
+  "favorites", "messages", "availabilities", "notification_settings", "notifications", "push_subscriptions",
+  "talent_pool", "blocked_establishments",
 ];
 
 /** Exécute une requête comme le ferait Supabase pour cette personne (null = visiteur). */
@@ -90,8 +91,9 @@ describe("droits généraux", () => {
       `select proname from pg_proc where pronamespace = 'public'::regnamespace
        and not has_function_privilege('authenticated', oid, 'execute') order by proname`);
     expect(rows.map((row) => row.proname)).toEqual([
-      "application_mail", "confirm_preregistration", "delete_preregistration", "establishment_mail",
-      "hit_rate_limit", "preregister", "purge_expired", "save_establishment_check", "set_site_position",
+      "application_mail", "confirm_preregistration", "delete_preregistration", "drop_push", "establishment_mail",
+      "hit_rate_limit", "invitation_mail", "preregister", "purge_expired", "push_targets", "release_alerts",
+      "save_establishment_check", "set_candidate_position", "set_site_position", "stop_alerts", "take_alerts",
     ]);
     for (const call of ["private.ensure_profile('candidat', 'X')", "private.log('x', null)"]) {
       await expect(as(sophie, `select ${call}`)).rejects.toThrow(/permission denied/);
@@ -304,6 +306,227 @@ describe("messages, favoris, photo et distance", () => {
     expect(found).toMatchObject({ lat: 47.655, lng: -2.76, distance: 0 });
     expect((await search(47.747, -2.76))[0].distance).toBeCloseTo(10.2, 1); // 0,092 degré de latitude
     expect(await search(48.8566, 2.3522)).toEqual([]);
+  });
+});
+
+describe("disponibilités", () => {
+  const free = async (day: string, shift: string | null) =>
+    (await db.query<{ v: boolean | null }>("select private.is_free($1, $2, $3) as v", [sophie, day, shift])).rows[0].v;
+  const week = (day: string, shift: string, on = true) =>
+    as(sophie, "select public.set_week_slot(extract(isodow from $1::date)::int, $2, $3)", [day, shift, on]);
+  const oneDay = (day: string, shift: string, on: boolean) =>
+    as(sophie, "select public.set_day_slot($1, $2, $3)", [day, shift, on]);
+
+  it("la date l'emporte sur la semaine, et rien d'indiqué ne veut rien dire", async () => {
+    const day = inDays(3);
+    expect(await free(day, "soir")).toBeNull();
+    await oneDay(day, "soir", true);
+    expect(await free(day, "soir")).toBe(true);
+    expect(await free(day, "midi")).toBeNull();
+    await week(day, "midi");
+    await week(day, "midi"); // deux fois : aucun doublon
+    expect(await free(day, "midi")).toBe(true);
+    expect(await free(day, "coupure")).toBe(true);
+    await oneDay(day, "soir", false);
+    expect(await free(day, "soir")).toBe(false);
+    expect(await free(day, "journee")).toBe(false);
+    expect(await free(day, "autre")).toBe(true);
+    expect(await free(inDays(10), "midi")).toBe(true); // même jour, semaine suivante
+    await week(day, "midi", false);
+    expect(await free(day, "midi")).toBeNull();
+  });
+
+  it("refuse une date passée, et personne ne lit le planning d'un autre", async () => {
+    await expect(oneDay(inDays(-2), "soir", true)).rejects.toThrow("DATE_PASSEE");
+    await oneDay(inDays(1), "soir", true);
+    const target = await job(marie.user, { day: 1 });
+    await apply(sophie, target);
+    expect(await count(marie.user, "availabilities")).toBe(0);
+    expect(await count(yanis, "availabilities")).toBe(0);
+    await expect(as(marie.user, "select public.set_week_slot(1, 'soir', true)")).rejects.toThrow("PROFIL_REQUIS");
+    await db.exec("update public.availabilities set day = current_date - 3");
+    await db.exec("select public.purge_expired()");
+    expect(await count(sophie, "availabilities")).toBe(0);
+  });
+});
+
+describe("alertes", () => {
+  type Alert = { id: string; email: string; jobs: { id: string; free: boolean | null; distance: number | null }[] };
+  const night = (on: boolean) => db.exec(
+    `create or replace function private.is_night() returns boolean language sql stable set search_path = '' as 'select ${on}'`);
+  const settings = (user: string, offers: boolean, urgent: boolean, atNight = false, radius = 20) =>
+    as(user, "select public.save_notification_settings($1, $2, $3, true, true, $4)", [offers, urgent, atNight, radius]);
+  const take = async (target: string | null = null) =>
+    (await db.query<{ v: Alert[] }>("select public.take_alerts($1) as v", [target])).rows[0].v;
+  const urgentJob = (day = 1) => value<string>(marie.user,
+    "public.save_job('serveur', 'extra', $1, null, 13.5, 'heure', 'Marie', true, p_shift => 'soir', p_service_hours => 5, p_urgent => true)", [inDays(day)]);
+  beforeEach(() => night(false));
+
+  it("rien sans l'avoir demandé, puis une seule fois par offre", async () => {
+    const target = await job(marie.user);
+    expect(await take()).toEqual([]);
+    await settings(sophie, true, false);
+    const sent = await take();
+    expect(sent.map(({ email }) => email)).toEqual(["sophie@exemple.fr"]);
+    expect(sent[0].jobs.map(({ id }) => id)).toEqual([target]);
+    expect(await take()).toEqual([]);
+    await db.query("select public.release_alerts($1, $2)", [sophie, [target]]);
+    expect(await take()).toHaveLength(1);
+  });
+
+  it("une urgence part tout de suite, la nuit seulement à qui l'accepte", async () => {
+    await settings(sophie, false, true);
+    await settings(yanis, false, true, true);
+    await settings(admin, true, false);
+    await night(true);
+    const target = await urgentJob();
+    expect((await take(target)).map(({ id }) => id)).toEqual([yanis]);
+    // Le matin, Sophie reçoit l'urgence de la nuit, et l'admin son résumé.
+    expect((await take()).map(({ id }) => id).sort()).toEqual([sophie, admin].sort());
+    // Une offre ordinaire ne part jamais tout de suite.
+    expect(await take(await job(marie.user))).toEqual([]);
+  });
+
+  it("respecte métier, disponibilité, distance, blocage et candidature déjà faite", async () => {
+    await settings(sophie, false, true, false, 10);
+    const target = await urgentJob();
+    const again = async () => {
+      await db.exec("delete from public.notifications");
+      return (await take(target)).length;
+    };
+    expect(await again()).toBe(1);
+
+    await as(sophie, "select public.set_day_slot($1, 'soir', false)", [inDays(1)]);
+    expect(await again()).toBe(0);
+    await as(sophie, "select public.set_day_slot($1, 'soir', true)", [inDays(1)]);
+    await db.exec("delete from public.notifications");
+    expect((await take(target))[0].jobs[0].free).toBe(true);
+
+    await db.query("select public.set_site_position($1, 45.76, 4.86)", [marie.id]);
+    await db.query("select public.set_candidate_position($1, 45.76, 4.83)", [sophie]);
+    expect(await again()).toBe(1);
+    await db.query("select public.set_candidate_position($1, 45.50, 4.83)", [sophie]);
+    expect(await again()).toBe(0);
+    await db.query("select public.set_candidate_position($1, null, null)", [sophie]); // ville seule
+    expect(await again()).toBe(1);
+
+    await as(sophie, "select public.save_candidate('Sophie', 'Lyon', '3-5', array['barman'], true)");
+    expect(await again()).toBe(0);
+    await as(sophie, "select public.save_candidate('Sophie', 'Lyon', '3-5', array['serveur'], true)");
+    await as(sophie, "select public.block_establishment($1, true)", [marie.id]);
+    expect(await again()).toBe(0);
+    await as(sophie, "select public.block_establishment($1, false)", [marie.id]);
+    expect(await again()).toBe(1);
+    await db.query("select public.stop_alerts($1)", [sophie]);
+    expect(await again()).toBe(0);
+    await settings(sophie, false, true);
+    await apply(sophie, target);
+    expect(await again()).toBe(0);
+  });
+
+  it("couper un réglage retire la personne des destinataires, et elle seule", async () => {
+    const application = await apply(sophie, await job(marie.user));
+    const mail = async (topic: string) => (await db.query<{ v: { candidate: unknown; members: unknown[] } }>(
+      "select public.application_mail($1, $2) as v", [application, topic])).rows[0].v;
+    expect(await mail("applications")).toMatchObject({ candidate: { email: "sophie@exemple.fr" }, members: [{ email: "marie@exemple.fr" }] });
+    await as(sophie, "select public.save_notification_settings(false, false, false, false, true, 20)");
+    expect((await mail("applications")).candidate).toBeNull();
+    expect((await mail("messages")).candidate).not.toBeNull();
+    expect((await mail("applications")).members).toHaveLength(1);
+  });
+
+  it("un appareil suit le dernier compte connecté, et son adresse reste privée", async () => {
+    for (const user of [sophie, yanis]) await as(user, "select public.save_push('https://push.exemple/1', 'a', 'b')");
+    expect(await count(sophie, "push_subscriptions")).toBe(0);
+    expect(await count(yanis, "push_subscriptions")).toBe(1);
+    expect(await count(admin, "push_subscriptions")).toBe(0);
+    for (let n = 0; n < 12; n++) await as(yanis, "select public.save_push($1, 'a', 'b')", [`https://push.exemple/x${n}`]);
+    expect(await count(yanis, "push_subscriptions")).toBe(10);
+  });
+
+  it("le candidat retenu confirme : l'offre urgente se ferme et les autres ont une réponse", async () => {
+    const target = await urgentJob();
+    const kept = await apply(sophie, target);
+    const other = await apply(yanis, target);
+    const confirm = (user: string) => value(user, "public.confirm_application($1)", [kept]);
+    await expect(confirm(sophie)).rejects.toThrow("INTERDIT");
+    await move(marie.user, kept, "retenue");
+    for (const user of [yanis, marie.user]) await expect(confirm(user)).rejects.toThrow("INTERDIT");
+    expect(await confirm(sophie)).toEqual([other]);
+    await expect(confirm(sophie)).rejects.toThrow("INTERDIT");
+    const [mine] = await value<{ status: string }[]>(marie.user, "public.my_jobs()");
+    expect(mine.status).toBe("pourvue");
+  });
+});
+
+describe("vivier et blocage", () => {
+  type Talent = { id: string; note: string; firstName: string; jobs: { id: string; invited: boolean }[] };
+  const talents = (user: string) => value<Talent[]>(user, "public.my_talents()");
+  const keep = async (note: string | null = "Très bien en terrasse") => {
+    const first = await job(marie.user);
+    const application = await apply(sophie, first);
+    await as(marie.user, "select public.save_talent($1, $2)", [application, note]);
+    return application;
+  };
+
+  it("on garde seulement quelqu'un qui a postulé chez soi, sans ses coordonnées", async () => {
+    const application = await keep();
+    await expect(as(rival.user, "select public.save_talent($1)", [application])).rejects.toThrow("INTERDIT");
+    const list = await talents(marie.user);
+    expect(list).toMatchObject([{ firstName: "Sophie", note: "Très bien en terrasse", jobs: [] }]);
+    expect(JSON.stringify(list)).not.toMatch(/0600000000|sophie@/);
+    for (const other of [rival.user, yanis, sophie]) {
+      expect(await talents(other)).toEqual([]);
+      expect(await count(other, "talent_pool")).toBe(0);
+      await expect(as(other, "select public.update_talent($1, 'x')", [list[0].id])).rejects.toThrow("INTERDIT");
+      await expect(as(other, "select public.remove_talent($1)", [list[0].id])).rejects.toThrow("INTERDIT");
+    }
+    // Le vivier survit au refus : c'est son intérêt.
+    await move(marie.user, application, "refusee");
+    expect(await talents(marie.user)).toHaveLength(1);
+  });
+
+  it("invite une fois par offre, et seulement à ses propres offres", async () => {
+    await keep();
+    const [{ id }] = await talents(marie.user);
+    const next = await job(marie.user);
+    await as(admin, "select public.review_establishment($1, true)", [rival.id]);
+    const foreign = await job(rival.user);
+    const invite = (user: string, target: string) => as(user, "select public.invite_talent($1, $2)", [id, target]);
+    await expect(invite(rival.user, foreign)).rejects.toThrow("INTERDIT");
+    await expect(invite(marie.user, foreign)).rejects.toThrow("INTERDIT");
+    await invite(marie.user, next);
+    await expect(invite(marie.user, next)).rejects.toThrow("DEJA_INVITE");
+    expect((await talents(marie.user))[0].jobs).toMatchObject([{ id: next, invited: true }]);
+    expect(await value<{ id: string }[]>(sophie, "public.my_invitations()")).toMatchObject([{ id: next }]);
+    expect(await value(yanis, "public.my_invitations()")).toEqual([]);
+    await apply(sophie, next);
+    expect(await value(sophie, "public.my_invitations()")).toEqual([]);
+  });
+
+  it("le candidat sait qui le garde, lit la note et peut partir", async () => {
+    await keep("Ponctuelle");
+    const mine = () => value<{ pools: { name: string }[] }>(sophie, "public.my_notifications()");
+    expect((await mine()).pools).toMatchObject([{ name: "Le Comptoir" }]);
+    expect(JSON.stringify(await value(sophie, "public.export_my_data()"))).toContain("Ponctuelle");
+    await as(yanis, "select public.leave_pool($1)", [marie.id]);
+    expect(await talents(marie.user)).toHaveLength(1);
+    await as(sophie, "select public.leave_pool($1)", [marie.id]);
+    expect(await talents(marie.user)).toEqual([]);
+  });
+
+  it("un établissement bloqué ne voit plus rien du candidat, même après un refus", async () => {
+    const application = await keep();
+    const target = await job(marie.user);
+    const refused = await apply(sophie, target);
+    await move(marie.user, refused, "refusee");
+    await as(sophie, "select public.block_establishment($1, true)", [marie.id]);
+    for (const table of ["applications", "candidates", "candidate_private", "talent_pool", "blocked_establishments"]) {
+      expect(await count(marie.user, table), table).toBe(0);
+    }
+    expect(await talents(marie.user)).toEqual([]);
+    await expect(as(marie.user, "select public.save_talent($1)", [application])).rejects.toThrow("INTERDIT");
+    await expect(apply(sophie, await job(marie.user))).rejects.toThrow("ETABLISSEMENT_BLOQUE");
   });
 });
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { closeJob, moveApplication } from "@/app/actions-offres";
+import { keepTalent } from "@/app/actions-alertes";
 import { BoutonAction } from "@/components/BoutonAction";
 import { Notice } from "@/components/Champs";
 import { Ecran } from "@/components/Navigation";
@@ -56,7 +57,7 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
         return group.length > 0 && (
           <section key={name} className="mt-8">
             <h2 className="text-xl">{name} ({group.length})</h2>
-            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} />)}</ul>
+            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} urgent={job.urgent} />)}</ul>
           </section>
         );
       })}
@@ -82,7 +83,7 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
   );
 }
 
-function Candidature({ item }: { item: ReceivedApplication }) {
+function Candidature({ item, urgent }: { item: ReceivedApplication; urgent: boolean }) {
   const { id, status } = item;
   const move = (next: ApplicationStatus) => moveApplication.bind(null, id, next);
   return (
@@ -97,6 +98,8 @@ function Candidature({ item }: { item: ReceivedApplication }) {
       {item.skills.length > 0 && (
         <p className="mt-1 flex flex-wrap gap-x-3">{item.skills.map((skill) => <FamilleNom key={skill} skill={skill}>{skill}</FamilleNom>)}</p>
       )}
+      {item.free !== null && !item.confirmedAt && <p className="mt-2 font-semibold">{item.free ? "Libre ce jour-là" : "A indiqué ne pas être libre ce jour-là"}</p>}
+      {status === "retenue" && item.confirmedAt && <p className="mt-2 font-semibold">A confirmé sa venue le {moment(item.confirmedAt)}</p>}
       {item.about && <p className="mt-3 whitespace-pre-line">{item.about}</p>}
       {item.message && <p className="mt-3 rounded-lg bg-soft p-3 whitespace-pre-line">{item.message}</p>}
       {item.phone && <p className="mt-3"><strong>Téléphone :</strong> <a href={`tel:${item.phone}`} className="text-bleu underline">{phone(item.phone)}</a></p>}
@@ -111,11 +114,16 @@ function Candidature({ item }: { item: ReceivedApplication }) {
           {status === "contactee" && <div className="col-span-full"><BoutonAction main run={move("entretien")} label="Proposer un entretien" /></div>}
           <BoutonAction
             run={move("retenue")} label="Retenir" main={status === "entretien"}
-            confirm="Le candidat reçoit un e-mail. À vous de faire le contrat et la déclaration d’embauche (DPAE) avant qu’il commence."
+            confirm={`${urgent ? "Le candidat reçoit un e-mail et confirme sa venue : l’offre se ferme alors toute seule." : "Le candidat reçoit un e-mail."} À vous de faire le contrat et la déclaration d’embauche (DPAE) avant qu’il commence.`}
           />
           <BoutonAction run={move("refusee")} label="Refuser" confirm="Le candidat reçoit un refus poli par e-mail. C’est définitif." />
         </div>
       )}
+      <div className="mt-3">
+        {item.kept
+          ? <p className="text-[15px]">Dans <Link href="/etablissement/vivier" className="lien">votre vivier</Link></p>
+          : <BoutonAction run={keepTalent.bind(null, id)} label="Garder dans mon vivier" />}
+      </div>
     </li>
   );
 }

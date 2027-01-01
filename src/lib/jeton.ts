@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * La signature prouve que Staffly a fabriqué le lien : rien à stocker en base,
  * et un lien de confirmation ne peut pas servir à une désinscription.
  */
-export type Usage = "confirmer" | "desinscrire";
+export type Usage = "confirmer" | "desinscrire" | "alertes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

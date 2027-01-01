@@ -8,7 +8,8 @@ import { sendEmail } from "@/lib/email";
 import { loginEmail } from "@/lib/email-modeles";
 import { loginSchema, parseForm, profileSchema, safeNext, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { callAsUser, currentContext, homeOf, RuleError, userClient } from "@/lib/session";
+import { locate } from "@/lib/lieu";
+import { callAsUser, currentContext, currentUser, homeOf, RuleError, userClient } from "@/lib/session";
 
 const HOUR = 3600;
 
@@ -82,6 +83,7 @@ export async function saveProfile(_previous: FormState, data: FormData): Promise
       p_phone: profile.phone,
       p_about: profile.about,
     });
+    await savePosition(profile.city);
   } catch (error) {
     if (!(error instanceof RuleError)) console.error("Profil non enregistré :", error);
     const message =
@@ -92,6 +94,18 @@ export async function saveProfile(_previous: FormState, data: FormData): Promise
   }
   if (isNew) redirect(safeNext(data.get("suite")) ?? "/offres");
   return { status: "done", message: "Ton profil est enregistré.", values: form.values };
+}
+
+/** Centre de la ville, pour trier les alertes par distance. Sans elle, on compare les noms de ville. */
+async function savePosition(city: string) {
+  const config = getProduct();
+  const user = await currentUser();
+  if (!config || !user) return;
+  try {
+    await openDatabase(config).setCandidatePosition(user, await locate(city, "municipality"));
+  } catch (error) {
+    console.error("Position non enregistrée :", error);
+  }
 }
 
 export async function deleteAccount(_previous: FormState, data: FormData): Promise<FormState> {

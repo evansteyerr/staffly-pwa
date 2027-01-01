@@ -1,3 +1,5 @@
+import { generateVAPIDKeys } from "web-push";
+
 /** Réglages fictifs partagés par la démo et les tests. Aucun n'est secret. */
 export const localEnv = {
   SITE_URL: "http://localhost:3100",
@@ -19,6 +21,9 @@ export const localEnv = {
   LEGAL_DIRECTOR: "Nom Fictif",
 };
 
+// Tirées au hasard à chaque lancement : aucune clé dans le dépôt.
+const keys = generateVAPIDKeys();
+
 /** Mêmes réglages, avec les offres ouvertes et ses propres faux services, pour ne rien partager. */
 const FAUX = "http://localhost:4011";
 export const openEnv = {
@@ -30,4 +35,7 @@ export const openEnv = {
   SIRENE_API_URL: `${FAUX}/annuaire`,
   GEO_API_URL: FAUX,
   BREVO_API_URL: FAUX,
+  VAPID_PUBLIC_KEY: keys.publicKey,
+  VAPID_PRIVATE_KEY: keys.privateKey,
+  PUSH_TEST_ORIGIN: FAUX,
 };

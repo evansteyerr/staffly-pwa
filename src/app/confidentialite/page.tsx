@@ -25,6 +25,11 @@ export default async function Page() {
           <ul>
             <li>Candidats : e-mail, prénom, ville, métiers, expérience, téléphone et présentation facultatifs. Jamais de pièce d’identité ni de numéro de sécurité sociale.</li>
             <li>Un établissement voit un profil seulement après une candidature chez lui. Il voit le téléphone et l’e-mail seulement s’il contacte le candidat.</li>
+            <li>Disponibilités : votre planning n’est montré à personne. Un établissement voit seulement si vous êtes libre le jour de l’extra auquel vous postulez. Les jours passés sont effacés chaque nuit.</li>
+            <li>Alertes d’offres : envoyées seulement si vous les demandez, selon vos métiers, vos disponibilités et la distance depuis le centre de votre ville. Chaque e-mail d’alerte permet de les arrêter.</li>
+            <li>Vivier : un établissement chez qui vous avez postulé peut garder votre prénom, ville, expérience et métiers, avec une note, pendant 2 ans au plus. La page Alertes montre lesquels et permet de vous retirer. Les notes figurent dans la copie de vos données.</li>
+            <li>Vous pouvez cacher votre profil à un établissement. Il n’en est pas informé.</li>
+            <li>Notifications : si vous les activez, l’adresse technique de l’appareil est enregistrée, et le message passe, chiffré, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft). Se déconnecter les coupe.</li>
             <li>Établissements : nom, SIRET, adresse, téléphone, photo des lieux, offres. Le SIRET est vérifié dans l’annuaire public des entreprises.</li>
             <li>Messages : lus par les deux personnes de la conversation.</li>
             <li>« Autour de moi » : la position n’est demandée que si vous touchez ce bouton. Elle est arrondie à 1 km environ et n’est pas enregistrée dans votre compte.</li>

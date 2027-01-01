@@ -82,6 +82,11 @@ export const jobSchema = z
       add("weeklyHours", "Entre 1 et 48 heures par semaine.");
     }
   });
+/** Une case absente vaut « non ». */
+export const settingsSchema = z.object({
+  offers: checkbox, urgent: checkbox, night: checkbox, applications: checkbox, messages: checkbox,
+  radius: z.enum(["5", "10", "20", "50"]).default("20").transform(Number),
+});
 export type JobInput = z.infer<typeof jobSchema>;
 
 /** Lit un formulaire : ce qui a été saisi, puis soit la valeur vérifiée, soit les erreurs. */
@@ -102,7 +107,7 @@ export function parseForm<T extends z.ZodType>(schema: T, data: FormData, lists:
 
 /** Page où revenir après connexion. Seules nos propres pages sont acceptées. */
 export function safeNext(value: unknown): string | null {
-  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|messages|messages\/[0-9a-f-]{36}|profil|admin)$/.test(value)
+  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|messages|messages\/[0-9a-f-]{36}|profil|admin|alertes|disponibilites|etablissement\/vivier)$/.test(value)
     ? value
     : null;
 }

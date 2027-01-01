@@ -3,7 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { ServiceConfig } from "./config";
 import type { Point } from "./lieu";
 import type { SiretCheck } from "./siret";
-import type { ApplicationStatus } from "./types";
+import type { PushTarget } from "./push";
+import type { AlertJob, ApplicationStatus } from "./types";
 import { CONSENT_VERSION, type Preinscription } from "./preinscription";
 
 /** Accès du serveur, avec tous les droits. Les pages d'un compte passent par session.ts. */
@@ -73,11 +74,36 @@ export function openDatabase(config: ServiceConfig) {
       const { error } = await client.storage.from("photos").remove([path]);
       if (error) throw new Error(`Photo : ${error.message}`);
     },
-    async applicationMail(id: string) {
-      return (await call("application_mail", { p_application: id })) as {
-        status: ApplicationStatus; jobId: string; skill: string; establishment: string;
-        firstName: string; candidateEmail: string; memberEmails: string[];
+    /** `topic` : réglage à respecter. Qui l'a coupé n'apparaît pas dans la réponse. */
+    async applicationMail(id: string, topic: "applications" | "messages") {
+      return (await call("application_mail", { p_application: id, p_topic: topic })) as {
+        status: ApplicationStatus; jobId: string; skill: string; establishment: string; urgent: boolean;
+        firstName: string; candidate: { id: string; email: string } | null; members: { id: string; email: string }[];
       };
+    },
+    /** Null si le candidat ne veut pas d'e-mail pour ses candidatures et invitations. */
+    async invitationMail(talent: string, job: string) {
+      return (await call("invitation_mail", { p_talent: talent, p_job: job })) as
+        { id: string; email: string; firstName: string; skill: string; establishment: string } | null;
+    },
+    async setCandidatePosition(id: string, point: Point | null) {
+      await call("set_candidate_position", { p_profile: id, p_lat: point?.lat ?? null, p_lng: point?.lng ?? null });
+    },
+    async takeAlerts(job: string | null, limit: number) {
+      return (await call("take_alerts", { p_job: job, p_limit: limit })) as
+        { id: string; email: string; firstName: string; jobs: AlertJob[] }[];
+    },
+    async releaseAlerts(profile: string, jobs: string[]) {
+      await call("release_alerts", { p_profile: profile, p_jobs: jobs });
+    },
+    async stopAlerts(profile: string) {
+      await call("stop_alerts", { p_profile: profile });
+    },
+    async pushTargets(profiles: string[]) {
+      return (await call("push_targets", { p_profiles: profiles })) as (PushTarget & { profile: string })[];
+    },
+    async dropPush(endpoint: string) {
+      await call("drop_push", { p_endpoint: endpoint });
     },
     async establishmentMail(id: string) {
       return (await call("establishment_mail", { p_establishment: id })) as {
