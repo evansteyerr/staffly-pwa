@@ -32,7 +32,7 @@ export default async function Page() {
         </div>
       )}
       <ul className="flex flex-col gap-4">
-        {applications.map(({ id, status, sentAt, job, address, phone, confirmedAt, toConfirm }) => (
+        {applications.map(({ id, status, sentAt, job, address, phone, confirmedAt, toConfirm, mission }) => (
           <li key={id} className="rounded-lg border border-line p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="text-xl">{job?.skill ?? "Offre supprimée"}</h2>
@@ -52,8 +52,9 @@ export default async function Page() {
               </div>
             )}
             {status === "retenue" && confirmedAt && <p className="mt-3 font-semibold">Tu as confirmé ta venue.</p>}
+            {mission && <Link href={`/missions/${id}`} className="button mt-4 principal">Voir ma mission</Link>}
             {["contactee", "entretien", "retenue"].includes(status) && (
-              <Link href={`/messages/${id}`} className={`button mt-4 ${toConfirm ? "secondaire" : "principal"}`}>Écrire</Link>
+              <Link href={`/messages/${id}`} className={`button mt-4 ${toConfirm || mission ? "secondaire" : "principal"}`}>Écrire</Link>
             )}
             {address && <p className="mt-3"><strong>Adresse :</strong> {address}</p>}
             {phone && <p><strong>Téléphone :</strong> <a href={`tel:${phone}`} className="text-bleu underline">{formatPhone(phone)}</a></p>}
@@ -63,7 +64,7 @@ export default async function Page() {
               </p>
             )}
             <p className="mt-3 text-sm text-muted">Envoyée le {moment(sentAt)}</p>
-            {!["refusee", "retiree"].includes(status) && (
+            {!["refusee", "retiree"].includes(status) && !mission && (
               <div className="mt-3">
                 <BoutonAction
                   run={withdraw.bind(null, id)} label="Retirer ma candidature"

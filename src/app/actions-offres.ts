@@ -30,6 +30,7 @@ const MESSAGES: Record<string, string> = {
   STATUT_INTERDIT: "Cette candidature a déjà reçu une réponse.",
   CONVERSATION_FERMEE: "Cette conversation est fermée.",
   ETABLISSEMENT_BLOQUE: "Tu as caché ton profil à cet établissement. Débloque-le dans tes alertes pour postuler.",
+  MISSION_CONFIRMEE: "Ta venue est confirmée. Pour annuler, ouvre ta mission.",
   COMPTE_SUSPENDU: "Ce compte est suspendu.",
 };
 

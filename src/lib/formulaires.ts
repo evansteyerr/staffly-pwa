@@ -115,7 +115,7 @@ export function parseForm<T extends z.ZodType>(schema: T, data: FormData, lists:
 
 /** Page où revenir après connexion. Seules nos propres pages sont acceptées. */
 export function safeNext(value: unknown): string | null {
-  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|messages|messages\/[0-9a-f-]{36}|profil|admin|alertes|disponibilites|etablissement\/vivier)$/.test(value)
+  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|messages|messages\/[0-9a-f-]{36}|missions|missions\/[0-9a-f-]{36}|profil|admin|alertes|disponibilites|etablissement\/vivier)$/.test(value)
     ? value
     : null;
 }

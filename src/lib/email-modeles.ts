@@ -1,7 +1,7 @@
 import type { Role } from "./preinscription";
 import { NOM } from "./marque";
 import { distance, hours, pay, period, soon } from "./affichage";
-import type { AlertJob, ApplicationStatus } from "./types";
+import type { AlertJob, ApplicationStatus, Job } from "./types";
 
 const COPY = {
   candidat: {
@@ -103,6 +103,7 @@ export function statusEmail(input: {
   skill: string;
   establishment: string;
   urgent?: boolean;
+  contract?: Job["contract"];
   url: string;
   editor: string;
 }): Email | null {
@@ -121,7 +122,7 @@ export function statusEmail(input: {
     retenue: [
       `${establishment} a retenu ta candidature`,
       `C’est oui, ${firstName}`,
-      `${establishment} te retient pour « ${skill} ». ${input.urgent ? "C’est urgent : confirme ta venue dans tes candidatures. " : ""}Avant de commencer, demande ton contrat écrit : c’est l’établissement qui t’embauche et te déclare.`,
+      `${establishment} te retient pour « ${skill} ». ${input.urgent ? "C’est urgent : confirme ta venue dans tes candidatures. " : input.contract === "extra" ? "Confirme ta venue dans tes candidatures. " : ""}Avant de commencer, demande ton contrat écrit : c’est l’établissement qui t’embauche et te déclare.`,
     ],
     refusee: [
       `Ta candidature chez ${establishment}`,
@@ -207,11 +208,33 @@ export const invitationEmail = (input: { firstName: string; skill: string; estab
     editor: input.editor,
   });
 
-export const confirmedEmail = (input: { firstName: string; skill: string; url: string; editor: string }) =>
+export const confirmedEmail = (input: { firstName: string; skill: string; urgent: boolean; url: string; editor: string }) =>
   layout({
     subject: `${input.firstName} confirme : ${input.skill}`,
     title: `${input.firstName} confirme sa venue`,
-    body: `Votre offre « ${input.skill} » est fermée et les autres candidats ont reçu une réponse. Il reste à faire le contrat et la déclaration d’embauche (DPAE) avant le début du travail.`,
+    body: `${input.urgent ? `Votre offre « ${input.skill} » est fermée et les autres candidats ont reçu une réponse.` : `Pour « ${input.skill} ». Votre offre reste en ligne tant que vous ne la fermez pas.`} Il reste à faire le contrat et la déclaration d’embauche (DPAE) avant le début du travail.`,
     button: { label: "Voir ses coordonnées", url: input.url },
     editor: input.editor,
   });
+
+/** Part toujours, même si les autres e-mails sont coupés : quelqu'un compte sur cette mission. */
+export function cancelledEmail(input: {
+  firstName: string; establishment: string; skill: string; contract: Job["contract"]; startsOn: string; endsOn: string | null;
+  reason: string; byCandidate: boolean; url: string; editor: string;
+}) {
+  const { firstName, establishment, skill, reason, byCandidate, url, editor } = input;
+  const when = period(input);
+  return layout(byCandidate
+    ? {
+        subject: `${firstName} ne vient plus : ${skill}, ${soon(input.startsOn)}`,
+        title: `${firstName} ne peut plus venir`,
+        body: `${skill}. ${when}. Raison donnée : ${reason}. Vous pouvez republier l’offre en changeant seulement la date, ou choisir un autre candidat si elle est encore en ligne.`,
+        button: { label: "Voir l’offre", url }, editor,
+      }
+    : {
+        subject: `Mission annulée : ${establishment}, ${soon(input.startsOn)}`,
+        title: `${establishment} annule la mission`,
+        body: `${skill}. ${when}. Raison donnée : ${reason}. Ne te déplace pas pour rien : en cas de doute, écris à l’établissement. Si tu as déjà signé un contrat, il te protège toujours.`,
+        button: { label: "Voir la mission", url }, editor,
+      });
+}

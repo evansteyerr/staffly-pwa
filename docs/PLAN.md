@@ -115,6 +115,7 @@ Proposition : un seul jeu de statuts, « nouveau » étant l'affichage de « env
 |---|---|
 | Pré-inscription | Ouverture + 3 mois, ou désinscription |
 | Compte candidat inactif | 2 ans après le dernier contact, maximum indiqué par la CNIL pour un candidat non retenu et consentant |
+| Missions et heures pointées | 3 ans après la mission, le temps de réclamer un salaire (article L3245-1 du Code du travail) |
 | CV | Supprimé avec le compte, ou à la demande |
 | Journal des actions | 1 an |
 
@@ -189,6 +190,22 @@ Décisions prises (à revoir si elles ne conviennent pas) :
 - Essais réels reportés, à faire avant le lancement : code postal, urgence jusqu'à la confirmation de venue, photo, carte et « Autour de moi », notifications, résumé du matin.
 
 **Phase 3** : admin complet, missions, pointage, évaluations, litiges.
+
+Décisions validées :
+- L'extra pointe, l'établissement valide. Pas de GPS, pas de code à scanner.
+- Mission créée quand la personne retenue pour un extra confirme sa venue, urgent ou pas. Pas de mission pour un CDI, un CDD ou une saison.
+- Un pointage par jour, deux pour une coupure. Un oubli s'écrit après coup pendant 14 jours, et l'établissement le voit.
+- Annulation : raison choisie dans une liste, jamais de texte libre, pour ne pas récolter de données de santé. Rien de public, pas de sanction sans décision humaine.
+- Heures sans réponse de l'établissement : rappel après 2 jours, jamais acceptées en silence.
+- Un litige ne change ni la paie ni le contrat.
+
+Ordre : 1. missions et pointage (**fait**), 2. validation des heures et désaccords, 3. avis et droit de réponse, 4. espace admin.
+
+**Ce qui manque encore après l'étape 1**
+- L'établissement voit les heures, mais ne peut pas encore les valider ni les corriger.
+- Pas de rappel la veille d'une mission.
+- Une absence sans prévenir ne se signale pas encore, et une annulation ne se conteste pas encore.
+- Un candidat qui supprime son compte avant une mission : l'établissement n'est pas prévenu.
 **Phase 4** : paiements, référencement, statistiques par ville.
 
 ## 6. Questions pour le juriste

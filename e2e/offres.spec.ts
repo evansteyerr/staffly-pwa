@@ -10,7 +10,7 @@ type Email = { to: { email: string }[]; subject: string; textContent: string; ht
 const emails = async (to: string) =>
   ((await (await fetch(`${FAUX}/emails`)).json()) as Email[]).filter((message) => message.to[0].email === to);
 const link = (message: Email) => message.textContent.match(/https?:\S+/)![0];
-const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 /** Chaque personne a son propre téléphone. */
 async function phone(browser: Browser) {
@@ -416,6 +416,84 @@ test("urgence : elle postule, il choisit, elle confirme, l'offre se ferme", asyn
   await expect(marie.getByText("A confirmé sa venue")).toBeVisible();
   await expect(marie.getByText("Pourvue", { exact: true })).toBeVisible();
   await shot(marie, "venue-confirmee");
+});
+
+test("mission : elle annule, l'établissement est prévenu", async () => {
+  await sophie.getByRole("link", { name: "Voir ma mission" }).click();
+  await expect(sophie.getByRole("heading", { name: /^Demain, 18/ })).toBeVisible();
+  await expect(sophie.getByRole("button", { name: "J’arrive" })).toHaveCount(0);
+  await shot(sophie, "mission-demain");
+  await sophie.getByRole("button", { name: "Je ne peux plus venir" }).click();
+  await sophie.getByRole("button", { name: "Confirmer l’annulation" }).click();
+  await expect(sophie.getByText("Il faut choisir une raison.")).toBeVisible();
+  await sophie.getByText("J’ai un empêchement").click();
+  await shot(sophie, "mission-annuler");
+  await sophie.getByRole("button", { name: "Confirmer l’annulation" }).click();
+  await expect(sophie.getByText("Mission annulée par toi.")).toBeVisible();
+  const mail = (await emails("marie@exemple.fr")).at(-1)!;
+  expect(mail.subject).toContain("Sophie ne vient plus");
+  expect(mail.textContent).toContain("un empêchement");
+  await marie.reload();
+  await expect(marie.getByText("Ne peut plus venir.")).toBeVisible();
+  await shot(marie, "mission-annulee");
+});
+
+test("mission : elle pointe, l'établissement voit ses heures", async () => {
+  await marie.goto("/etablissement");
+  await marie.getByRole("link", { name: /Republier/ }).first().click();
+  await marie.getByLabel("Début").fill(inDays(0));
+  await marie.getByRole("button", { name: "Publier sans rien changer d’autre" }).click();
+  await expect(marie.getByText("Votre offre est en ligne.")).toBeVisible();
+  await sophie.goto("/offres");
+  await sophie.getByRole("link", { name: "Serveur ou serveuse" }).first().click();
+  await sophie.getByRole("button", { name: "Postuler" }).click();
+  await sophie.getByRole("button", { name: "Envoyer ma candidature" }).click();
+  await expect(sophie.getByText("Candidature : envoyée")).toBeVisible();
+  await marie.goto(link((await emails("marie@exemple.fr")).at(-1)!));
+  await marie.getByRole("button", { name: "Retenir" }).click();
+  await marie.getByRole("button", { name: "Oui, retenir" }).click();
+  await expect(marie.getByText("N’a pas encore confirmé sa venue")).toBeVisible();
+  await sophie.goto("/candidatures");
+  await sophie.getByRole("button", { name: "Je confirme ma venue" }).first().click();
+  await expect(sophie.getByRole("link", { name: "Voir ma mission" })).toHaveCount(2); // avec celle qu'elle a annulée
+  expect((await emails("marie@exemple.fr")).at(-1)!.textContent).toContain("reste en ligne");
+
+  await sophie.goto("/profil");
+  await sophie.getByRole("link", { name: "Mes missions" }).click();
+  await shot(sophie, "missions");
+  await sophie.getByRole("link", { name: /C’est aujourd’hui/ }).click();
+  await shot(sophie, "mission-jour");
+  await sophie.getByRole("button", { name: "J’arrive" }).click();
+  await expect(sophie.getByText(/En service depuis/)).toBeVisible();
+  await shot(sophie, "mission-en-cours");
+  await marie.reload();
+  await expect(marie.getByText(/En service depuis/)).toBeVisible();
+  await shot(marie, "mission-en-service");
+
+  await sophie.getByRole("button", { name: "J’ai fini" }).click();
+  await expect(sophie.getByLabel("Aucune")).toBeChecked(); // l'offre paie tout le service
+  await sophie.getByText("30 min", { exact: true }).click();
+  await shot(sophie, "mission-pause");
+  await sophie.getByRole("button", { name: "Confirmer mon départ" }).click();
+  await expect(sophie.getByText("La pause est plus longue que le service.")).toBeVisible();
+  await sophie.getByText("Aucune", { exact: true }).click();
+  await sophie.getByRole("button", { name: "Confirmer mon départ" }).click();
+  await expect(sophie.getByRole("heading", { name: "Tes heures" })).toBeVisible();
+  await sophie.getByRole("button", { name: /Touché par erreur/ }).click();
+  await expect(sophie.getByRole("button", { name: "J’arrive" })).toBeVisible();
+
+  await sophie.getByRole("button", { name: /Écrire mes heures/ }).click();
+  await sophie.getByLabel("Arrivée").fill("00:00");
+  await sophie.getByLabel("Départ").fill("00:01");
+  await sophie.getByText("Aucune", { exact: true }).click();
+  await shot(sophie, "mission-oubli");
+  await sophie.getByRole("button", { name: "Enregistrer mes heures" }).click();
+  await expect(sophie.getByText(/écrit après coup/)).toBeVisible();
+  await expect(sophie.getByRole("button", { name: "J’arrive" })).toHaveCount(0);
+  await shot(sophie, "mission-finie");
+  await marie.reload();
+  await expect(marie.getByText(/écrit après coup/)).toBeVisible();
+  await shot(marie, "mission-heures");
 });
 
 test("cacher son profil, et arrêter les alertes sans se connecter", async () => {

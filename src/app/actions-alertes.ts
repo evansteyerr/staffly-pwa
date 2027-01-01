@@ -15,6 +15,7 @@ const RETRY = "Ce n’est pas enregistré. Il faut réessayer dans une minute.";
 const MESSAGES: Record<string, string> = {
   DEJA_INVITE: "Cette personne a déjà reçu cette invitation.",
   A_DEJA_POSTULE: "Cette personne a déjà postulé à cette offre.",
+  MISSION_PREVUE: "Une mission est prévue chez eux. Annule-la d’abord dans Mes missions, pour qu’ils soient prévenus.",
   OFFRE_FERMEE: "Cette offre n’est plus en ligne.",
 };
 

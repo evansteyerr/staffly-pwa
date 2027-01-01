@@ -62,7 +62,15 @@ export type MyApplication = {
   phone: string | null;
   confirmedAt: string | null;
   toConfirm: boolean;
+  /** Extra confirmé : la suite est dans Mes missions. */
+  mission: boolean;
 };
+/** Un service pointé. `manual` : écrit après coup, au moins en partie. */
+export type Clocking = { id: string; day: string; startedAt: string; endedAt: string | null; breakMinutes: number; manual: boolean };
+type MissionState = {
+  cancelledAt: string | null; cancelledBy: "candidat" | "etablissement" | null; reason: string | null; clockings: Clocking[];
+};
+export type Mission = MissionState & { id: string; job: Job; address: string | null; phone: string | null };
 export type ReceivedApplication = {
   id: string;
   status: ApplicationStatus;
@@ -76,6 +84,7 @@ export type ReceivedApplication = {
   phone: string | null;
   skills: string[];
   confirmedAt: string | null;
+  mission: MissionState | null;
   /** Pour un extra : libre ce jour-là ? Null si le candidat n'a rien indiqué. */
   free: boolean | null;
   kept: boolean;

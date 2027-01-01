@@ -4,12 +4,15 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { closeJob, moveApplication } from "@/app/actions-offres";
 import { keepTalent } from "@/app/actions-alertes";
+import { Annuler } from "@/components/Annuler";
 import { BoutonAction } from "@/components/BoutonAction";
 import { Notice } from "@/components/Champs";
 import { Ecran } from "@/components/Navigation";
 import { Etiquette, FamilleNom } from "@/components/Offre";
+import { Releve } from "@/components/Releve";
 import { CANDIDATURE, moment, OFFRE, pay, period, phone, soon, today } from "@/lib/affichage";
 import { EXPERIENCES } from "@/lib/metiers";
+import { clock, progress, reasonText } from "@/lib/missions";
 import { callAsUser, requireRole } from "@/lib/session";
 import type { ApplicationStatus, JobDetail, ReceivedApplication } from "@/lib/types";
 import { Vues } from "./Vues";
@@ -32,7 +35,7 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
   if (job.status === "brouillon") redirect(`/etablissement/offres/nouvelle?brouillon=${id}`);
   const applications = await callAsUser<ReceivedApplication[]>("job_applications", { p_job: id });
   const waiting = applications.filter(({ status }) => ["envoyee", "vue"].includes(status)).length;
-  const kept = applications.some(({ status }) => status === "retenue");
+  const kept = applications.some(({ status, mission }) => status === "retenue" && !mission?.cancelledAt);
 
   return (
     <Ecran current="offres" back={["/etablissement", "Annonces"]} title={job.skill} intro={`${period(job)}, ${pay(job)}`}>
@@ -57,7 +60,7 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
         return group.length > 0 && (
           <section key={name} className="mt-8">
             <h2 className="text-xl">{name} ({group.length})</h2>
-            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} urgent={job.urgent} extra={job.contract === "extra"} />)}</ul>
+            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} job={job} />)}</ul>
           </section>
         );
       })}
@@ -83,8 +86,33 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
   );
 }
 
-function Candidature({ item, urgent, extra }: { item: ReceivedApplication; urgent: boolean; extra: boolean }) {
-  const { id, status } = item;
+/** Après la confirmation : présence, heures pointées, annulation. */
+function Suivi({ id, job, mission }: { id: string; job: JobDetail; mission: NonNullable<ReceivedApplication["mission"]> }) {
+  const { open, canCancel } = progress({ ...mission, job });
+  return (
+    <div className="mt-4 flex flex-col gap-4">
+      {mission.cancelledAt && (
+        <Notice tone="danger">
+          <strong>{mission.cancelledBy === "candidat" ? "Ne peut plus venir." : "Vous avez annulé."}</strong>
+          <br />Raison : {reasonText(mission.reason)}.
+        </Notice>
+      )}
+      {open && <Notice tone="ok"><strong>En service depuis {clock(open.startedAt)}</strong></Notice>}
+      {mission.clockings.some((item) => item.endedAt) && (
+        <div>
+          <h4 className="mb-2 font-bold">Heures pointées</h4>
+          <Releve clockings={mission.clockings} />
+          <p className="mt-3 text-sm text-muted">Ce relevé vous aide tous les deux. Il ne remplace pas votre décompte du temps de travail.</p>
+        </div>
+      )}
+      {canCancel && <Annuler mission={id} who="etablissement" />}
+    </div>
+  );
+}
+
+function Candidature({ item, job }: { item: ReceivedApplication; job: JobDetail }) {
+  const { id, status, mission } = item;
+  const extra = job.contract === "extra";
   // Un extra se décide vite : on retient. Ailleurs, on propose d'abord un entretien.
   const keepFirst = status === "entretien" || (extra && status === "contactee");
   const move = (next: ApplicationStatus) => moveApplication.bind(null, id, next);
@@ -95,7 +123,7 @@ function Candidature({ item, urgent, extra }: { item: ReceivedApplication; urgen
     <li className="rounded-lg border border-line p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="text-xl font-bold">{item.firstName ?? "Candidat"}</h3>
-        <Etiquette active={status === "envoyee"}>{CANDIDATURE[status].etablissement}</Etiquette>
+        <Etiquette active={status === "envoyee"}>{mission?.cancelledAt ? "Annulée" : CANDIDATURE[status].etablissement}</Etiquette>
       </div>
       {item.city && item.experience && (
         <p className="mt-1">{item.city}, {item.experience === "debutant" ? "débute" : `${EXPERIENCES[item.experience]} d’expérience`}</p>
@@ -104,7 +132,9 @@ function Candidature({ item, urgent, extra }: { item: ReceivedApplication; urgen
         <p className="mt-1 flex flex-wrap gap-x-3">{item.skills.map((skill) => <FamilleNom key={skill} skill={skill}>{skill}</FamilleNom>)}</p>
       )}
       {item.free !== null && !item.confirmedAt && <p className="mt-2 font-semibold">{item.free ? "Libre ce jour-là" : "A indiqué ne pas être libre ce jour-là"}</p>}
-      {status === "retenue" && item.confirmedAt && <p className="mt-2 font-semibold">A confirmé sa venue le {moment(item.confirmedAt)}</p>}
+      {status === "retenue" && !item.confirmedAt && extra && <p className="mt-2 font-semibold">N’a pas encore confirmé sa venue</p>}
+      {status === "retenue" && item.confirmedAt && !mission?.cancelledAt && <p className="mt-2 font-semibold">A confirmé sa venue le {moment(item.confirmedAt)}</p>}
+      {mission && <Suivi id={id} job={job} mission={mission} />}
       {item.about && <p className="mt-3 whitespace-pre-line">{item.about}</p>}
       {item.message && <p className="mt-3 rounded-lg bg-soft p-3 whitespace-pre-line">{item.message}</p>}
       {item.phone && <p className="mt-3"><strong>Téléphone :</strong> <a href={`tel:${item.phone}`} className="text-bleu underline">{phone(item.phone)}</a></p>}
@@ -119,7 +149,7 @@ function Candidature({ item, urgent, extra }: { item: ReceivedApplication; urgen
           {status === "contactee" && !extra && interview}
           <BoutonAction
             run={move("retenue")} label="Retenir" main={keepFirst}
-            confirm={`${urgent ? "Le candidat reçoit un e-mail et confirme sa venue : l’offre se ferme alors toute seule." : "Le candidat reçoit un e-mail."} À vous de faire le contrat et la déclaration d’embauche (DPAE) avant qu’il commence.`}
+            confirm={`${job.urgent ? "Le candidat reçoit un e-mail et confirme sa venue : l’offre se ferme alors toute seule." : extra ? "Le candidat reçoit un e-mail et confirme sa venue." : "Le candidat reçoit un e-mail."} À vous de faire le contrat et la déclaration d’embauche (DPAE) avant qu’il commence.`}
           />
           <BoutonAction run={move("refusee")} label="Refuser" confirm="Le candidat reçoit un refus poli par e-mail. C’est définitif." />
           {status === "contactee" && extra && interview}

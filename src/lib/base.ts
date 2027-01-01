@@ -4,7 +4,7 @@ import type { ServiceConfig } from "./config";
 import type { Point } from "./lieu";
 import type { SiretCheck } from "./siret";
 import type { PushTarget } from "./push";
-import type { AlertJob, ApplicationStatus } from "./types";
+import type { AlertJob, ApplicationStatus, Job } from "./types";
 import { CONSENT_VERSION, type Preinscription } from "./preinscription";
 
 /** Accès du serveur, avec tous les droits. Les pages d'un compte passent par session.ts. */
@@ -75,9 +75,10 @@ export function openDatabase(config: ServiceConfig) {
       if (error) throw new Error(`Photo : ${error.message}`);
     },
     /** `topic` : réglage à respecter. Qui l'a coupé n'apparaît pas dans la réponse. */
-    async applicationMail(id: string, topic: "applications" | "messages") {
+    async applicationMail(id: string, topic: "applications" | "messages" | "mission") {
       return (await call("application_mail", { p_application: id, p_topic: topic })) as {
         status: ApplicationStatus; jobId: string; skill: string; establishment: string; urgent: boolean;
+        contract: Job["contract"]; startsOn: string; endsOn: string | null;
         firstName: string; candidate: { id: string; email: string } | null; members: { id: string; email: string }[];
       };
     },

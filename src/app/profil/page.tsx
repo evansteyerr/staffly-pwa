@@ -23,6 +23,7 @@ export default async function Page() {
     );
   }
   const links = [
+    ["/missions", "Mes missions"],
     ["/candidatures", "Mes candidatures"],
     ["/disponibilites", "Mes disponibilités"],
     ["/alertes", "Mes alertes"],
