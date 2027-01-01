@@ -1,0 +1,157 @@
+# Staffly : plan, schéma et décisions
+
+État au 1er janvier 2027 : **proposition, en attente d'accord. Aucun code Staffly n'est écrit.**
+
+## 1. Décisions à prendre
+
+Chaque ligne a une recommandation. Elle ne s'applique qu'après accord.
+
+| N° | Question | Recommandation | Bloque |
+|---|---|---|---|
+| 1 | Où vit le projet ? Ce dépôt contient le jeu « Cage Legacy », il est public, et `staffly-pwa.vercel.app` y est rattaché. | Nouveau dépôt privé `staffly`. Le jeu reste intact ici. | Phase 0 |
+| 2 | Qui édite le site (nom légal, adresse, statut) ? Les mentions légales l'exigent. | Dire si une société ou micro-entreprise existe. | Mise en ligne phase 0 |
+| 3 | Nom de domaine ? Nécessaire pour envoyer des e-mails fiables. | Vérifier la disponibilité de « staffly » (domaine et marque INPI) avant d'imprimer des affiches. | Mise en ligne phase 0 |
+| 4 | Quel service d'e-mails ? | Brevo, entreprise française. | Phase 0 |
+| 5 | En urgence, qui choisit ? | L'établissement choisit, le candidat confirme, l'offre se ferme (voir 2.1). | Phase 2 |
+| 6 | Avancer le contrôle du SIRET et une mini page admin en phase 1 ? | Oui (voir 2.2). | Phase 1 |
+| 7 | Quel juriste, et quand ? | Le contacter pendant la phase 1 : une relecture prend du temps. | Lancement public |
+
+## 2. Ce que je changerais dans la spec
+
+1. **Urgence.** « Le premier confirmé ferme l'offre » (partie 5) peut contredire « un humain décide toujours » (partie 7). Proposition : plusieurs candidats disent « partant », l'établissement en choisit un, sa confirmation ferme l'offre.
+2. **SIRET en phase 1, pas en phase 3.** Dès que n'importe qui peut publier une offre, un faux restaurant peut récolter des coordonnées de candidats. Il faut au minimum la vérification du SIRET et une validation manuelle dès la première offre.
+3. **Export et suppression du compte dès la phase 1**, puisque de vraies données y entrent. La page de pré-inscription demande déjà une politique de confidentialité et un lien de désinscription.
+4. **Profil masquable : insuffisant pour Sophie.** Un simple interrupteur ne protège pas si son employeur reçoit sa candidature ou la voit dans une alerte. Ajouter une liste d'établissements bloqués, vérifiée par la base de données.
+5. **Réponse dans l'heure.** Sur iPhone, les notifications web ne marchent que si l'utilisateur a installé l'appli sur son écran d'accueil. Il faut l'e-mail en secours, et mesurer. Le SMS serait plus sûr mais payant : à décider en phase 2.
+6. **Bilan annuel contre données minimales.** L'article R5323-8 demande un bilan au préfet avant le 31 mars, avec les candidats répartis par sexe et par âge. Or ces données ne doivent jamais servir au tri. Proposition : les stocker à part, inaccessibles aux établissements et au matching, et demander au juriste comment traiter un refus de répondre.
+7. **SMIC et minima HCR.** Ils changent. Ils seront stockés en base avec une date d'effet, jamais écrits dans le code.
+8. **Pointage.** L'établissement reste responsable du temps de travail. L'écran doit le dire : ce relevé aide les deux parties, il ne remplace pas le décompte de l'employeur.
+9. **Parler prix tôt.** Les paiements arrivent en phase 4, mais la question « paieriez-vous, et combien ? » se pose aux restaurateurs dès la pré-inscription.
+
+## 3. Choix techniques
+
+| Besoin | Choix | En clair |
+|---|---|---|
+| Site et serveur | Next.js, TypeScript | Un seul projet pour les pages et le code serveur. TypeScript, c'est Python avec des annotations de type vérifiées. |
+| Style | Tailwind | Le style s'écrit directement dans la page. |
+| Données, connexion, fichiers | Supabase, région UE | Du PostgreSQL prêt à l'emploi. |
+| Protection des données | RLS | La base refuse elle-même une ligne interdite, même si le site a un bug. |
+| E-mails | Brevo | Liens de connexion et alertes. |
+| Vérification SIRET | API Sirene (INSEE) | Gratuite, avec clé, limitée à 30 requêtes par minute. |
+| Hébergement | Vercel | Mise en ligne à chaque changement. Choisir une région de calcul européenne. |
+| Tests | Vitest, Playwright, pgTAP | Règles métier, parcours sur téléphone, règles RLS. |
+
+Vercel et Supabase sont des sociétés américaines : même hébergées en Europe, les données
+supposent un contrat de sous-traitance (DPA) et un avis du juriste.
+
+**Coûts.** Développement : gratuit. Avant l'ouverture :
+- Supabase Pro, 25 $ par mois pour un premier projet, plus à partir de 10 $ pour un second. L'offre gratuite met le projet en pause après 7 jours peu actifs.
+- Vercel Pro : obligatoire, l'offre gratuite Hobby interdit l'usage commercial. Le compte actuel est en Hobby. Prix à vérifier sur leur site.
+- Nom de domaine et juriste : à chiffrer.
+
+## 4. Schéma de la base
+
+Principe : la RLS protège des **lignes**, pas des colonnes. Ce qui est confidentiel (adresse
+exacte, téléphone, date de naissance) va donc dans une table séparée.
+Les tables marquées + s'ajoutent à la liste de la spec.
+
+### Phase 0
+| Table | Colonnes principales | Qui peut lire |
+|---|---|---|
+| + `preregistrations` | email, rôle, métier, ville, source (QR code), consentement daté, confirmé le, jeton de désinscription | Admin |
+
+### Phase 1
+| Table | Colonnes principales | Qui peut lire |
+|---|---|---|
+| `profiles` | id (= compte), rôle, prénom, créé le, suspendu le | Soi, admin |
+| `candidates` | profil, ville, rayon, expérience, langues, transport, visible ou masqué | Soi ; établissement ayant reçu sa candidature |
+| + `candidate_private` | nom, téléphone, date de naissance, chemin du CV | Soi ; contact partagé à l'étape prévue |
+| + `candidate_statistics` | sexe (facultatif), pour le bilan annuel | Soi, admin en total seulement |
+| `skills` | nom du métier, famille | Tous |
+| + `candidate_skills` | candidat, métier, niveau | Comme `candidates` |
+| + `candidate_certificates` | candidat, type (HACCP, permis d'exploitation), expire le | Comme `candidates` |
+| + `blocked_establishments` | candidat, établissement | Soi |
+| `establishments` | SIRET unique, nom, cuisine, avantages, statut de validation | Tous si validé |
+| `members` | établissement, profil, rôle (gérant, équipe) | Membres |
+| `sites` | établissement, ville, position arrondie | Tous si validé |
+| + `site_private` | adresse exacte, téléphone | Membres ; candidat ayant postulé |
+| `jobs` | site, métier, contrat, dates, horaires, salaire, unité, avantages, statut, expire le | Tous si publiée |
+| `applications` | offre, candidat, message, statut, dates de chaque étape | Le candidat, les membres |
+| `notifications` | destinataire, type, contenu, canal, envoyée le, lue le | Soi |
+| + `notification_settings` | profil, type, canal, activé | Soi |
+| + `legal_minimums` | type (SMIC, HCR), niveau, échelon, montant, en vigueur le | Tous |
+| `reports` | auteur, cible, motif, statut | Auteur, admin |
+| `audit_log` | acteur, action, cible, date (ajout seul) | Admin |
+
+### Phases 2 à 4
+| Table | Phase | Rôle |
+|---|---|---|
+| `availabilities` | 2 | Créneaux, récurrence, « ce soir » avec heure d'expiration |
+| + `talent_pool` | 2 | Vivier : favoris et notes privées de l'établissement. Le candidat peut demander à voir ces notes (RGPD), l'écran doit prévenir. |
+| `conversations`, `messages` | 2 | Une conversation par candidature |
+| `missions`, `clockings` | 3 | Mission confirmée, arrivées et départs, validation des deux côtés |
+| `reviews`, `disputes` | 3 | Évaluations, réponses, litiges |
+| `plans`, `payments` | 4 | Tarifs modifiables, paiements Stripe |
+
+### Règles garanties par la base elle-même
+- Une seule candidature par offre et par candidat (contrainte unique).
+- Impossible de publier une offre sans salaire, sous le SMIC en vigueur, ou depuis un établissement non validé.
+- Un établissement bloqué ne voit jamais le candidat.
+- Changements de statut limités aux passages autorisés :
+  - Offre : brouillon → publiée → pourvue, expirée ou retirée.
+  - Candidature : envoyée → vue → contactée → retenue, refusée ou retirée.
+
+**Point à trancher en phase 1.** La spec liste 6 statuts de candidature (partie 6) et des
+colonnes un peu différentes côté établissement (partie 5 : « nouveau », « entretien »).
+Proposition : un seul jeu de statuts, « nouveau » étant l'affichage de « envoyée », et
+« entretien » une étape en plus visible des deux côtés.
+
+### Durées de conservation proposées (à valider par le juriste)
+| Donnée | Durée |
+|---|---|
+| Pré-inscription | Ouverture + 3 mois, ou désinscription |
+| Compte candidat inactif | 2 ans après le dernier contact, maximum indiqué par la CNIL pour un candidat non retenu et consentant |
+| CV | Supprimé avec le compte, ou à la demande |
+| Journal des actions | 1 an |
+
+## 5. Plan par phase
+
+**Phase 0 : pré-inscription**
+1. Projet vierge, tests et vérification automatique à chaque envoi de code.
+2. Base de test et base de production séparées.
+3. Page de pré-inscription candidats et établissements, confirmation par e-mail, désinscription.
+4. Mentions légales et confidentialité, affiches avec QR code.
+
+Fini quand : une inscription faite depuis un vrai téléphone arrive en base, est confirmée par e-mail et peut être supprimée.
+
+**Phase 1 : le cœur**
+1. Connexion par lien magique, profils.
+2. Établissement : SIRET, validation manuelle.
+3. Offre en 4 étapes, avec contrôle du SMIC et alerte discrimination.
+4. Liste et page offre publiques, filtres de base.
+5. Candidature en 1 clic, suivi, refus poli, e-mails.
+6. Export et suppression du compte.
+
+Fini quand : le parcours complet (publier, postuler, retenir) passe sur téléphone et qu'un test prouve, pour chaque table, qu'un inconnu n'y lit rien d'interdit.
+
+**Phase 2** : disponibilités, carte, alertes, urgence, messagerie, vivier.
+**Phase 3** : admin complet, missions, pointage, évaluations, litiges.
+**Phase 4** : paiements, référencement, statistiques par ville.
+
+## 6. Questions pour le juriste
+
+1. Une déclaration préalable est-elle encore exigée pour un organisme privé de placement ? **Je n'ai pas pu le confirmer.**
+2. Comment produire le bilan annuel (sexe, âge) avec un minimum de données ?
+3. Le mode urgence, le score, les évaluations et le comptage des absences font-ils courir un risque de requalification, ou relèvent-ils de la décision automatisée ou du règlement européen sur l'IA ?
+4. Quels contrats et mentions pour les extras (CDD d'usage) ? Que doit dire Staffly, que doit-il éviter de dire ?
+5. Faut-il une analyse d'impact (AIPD) avant l'ouverture ?
+
+## 7. Sources consultées le 1er janvier 2027
+
+- SMIC à 12,51 € brut depuis le 1er décembre 2026, inchangé au 1er janvier 2027 : [blog-rh.com](https://www.blog-rh.com/smic/smic-2027/), [fiche-paie.fr](https://fiche-paie.fr/blog/smic-1er-janvier-2027). Sites secondaires : à confirmer sur Légifrance.
+- Grille HCR, avenant n° 36, premier niveau sous le SMIC : [lexpertise-droit-social.fr](https://www.lexpertise-droit-social.fr/veille/hcr-grille-salaires-2027-avenant-36/). À confirmer aussi.
+- Gratuité pour les candidats, L5321-3 : [Légifrance](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006072050/LEGISCTA000006178151/2021-06-01/) (version de 2021).
+- Bilan annuel, R5323-8 : [Code du travail numérique](https://code.travail.gouv.fr/code-du-travail/r5323-8).
+- Conservation des données de candidats : [guide de la CNIL](https://www.cnil.fr/le-guide-du-recrutement). Un [référentiel d'avril 2026](https://www.cnil.fr/referentiel-durees-conservation-donnees-rh) reste à lire en détail.
+- API Sirene : [data.gouv.fr](https://www.data.gouv.fr/fr/dataservices/api-sirene-open-data/).
+- Hébergement : [usage de Vercel Hobby](https://vercel.com/docs/limits/fair-use-guidelines), [prix Supabase](https://supabase.com/pricing), [mise en pause Supabase](https://supabase.com/docs/guides/platform/free-project-pausing).
