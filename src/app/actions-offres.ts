@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
+import { today } from "@/lib/affichage";
 import { openDatabase } from "@/lib/base";
 import { getProduct } from "@/lib/config";
 import { findDiscrimination } from "@/lib/discrimination";
@@ -218,6 +219,9 @@ export async function saveJob(_previous: JobState, data: FormData): Promise<JobS
   const form = parseForm(jobSchema, data);
   if (!form.ok) return { status: "invalid", errors: form.errors };
   const job = form.value;
+  if (job.urgent && job.startsOn > today(2)) {
+    return { status: "invalid", errors: { urgent: "Décochez « Urgent » ou choisissez un début d’ici après-demain." } };
+  }
   const warning = findDiscrimination(job.description, job.schedule, job.dress);
   if (publish && warning.length > 0 && data.get("relu") !== "on") return { status: "invalid", warning };
 

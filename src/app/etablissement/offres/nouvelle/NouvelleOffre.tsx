@@ -8,7 +8,7 @@ import type { JobDetail } from "@/lib/types";
 
 const STEPS = [
   { title: "Le poste", fields: ["skill", "contract"] },
-  { title: "Les dates et horaires", fields: ["startsOn", "endsOn", "shift", "schedule", "serviceHours", "weeklyHours"] },
+  { title: "Les dates et horaires", fields: ["startsOn", "urgent", "endsOn", "shift", "schedule", "serviceHours", "weeklyHours"] },
   { title: "Le salaire", fields: ["payAmount", "payUnit"] },
   { title: "Les détails", fields: ["dress", "contactName", "description"] },
 ];
@@ -30,7 +30,7 @@ export function NouvelleOffre({ draft, today, urgentUntil, smic, canPublish, fir
     payAmount: String(draft?.payAmount ?? ""), serviceHours: String(draft?.serviceHours ?? ""),
   });
   const extra = input.contract === "extra";
-  const soon = input.startsOn >= today && input.startsOn <= urgentUntil;
+  const late = input.startsOn > urgentUntil;
   const total = Number(input.payAmount.replace(",", ".")) * Number(input.serviceHours.replace(",", "."));
   const title = useRef<HTMLHeadingElement>(null);
   const [state, action, pending] = useActionState(async (previous: JobState, data: FormData) => {
@@ -86,9 +86,15 @@ export function NouvelleOffre({ draft, today, urgentUntil, smic, canPublish, fir
       </div>
       <div {...section(1)}>
         <TextField name="startsOn" type="date" label="Début" min={today} defaultValue={draft?.startsOn} error={errors.startsOn} />
-        <div hidden={!soon}>
-          <Checkbox name="urgent" label="Urgent, affichée en haut de la liste" checked={draft?.urgent} />
-        </div>
+        <Checkbox
+          name="urgent" checked={draft?.urgent} error={errors.urgent}
+          label={<>
+            <strong>Urgent</strong>
+            <span className="block text-sm text-muted">
+              {late ? "Trop tôt pour cette date : seulement aujourd’hui, demain ou après-demain." : "En haut de la liste, et les candidats sont alertés. Pour aujourd’hui, demain ou après-demain."}
+            </span>
+          </>}
+        />
         <TextField name="endsOn" type="date" label="Fin (facultatif)" min={today} defaultValue={draft?.endsOn ?? undefined} error={errors.endsOn} />
         <Choices name="shift" legend="Horaires" options={Object.entries(SERVICES)} selected={draft?.shift} error={errors.shift} />
         <TextField name="schedule" label="Heures précises (conseillé)" maxLength={200} hint="Exemple : 18 h à 23 h 30." defaultValue={draft?.schedule ?? undefined} error={errors.schedule} />

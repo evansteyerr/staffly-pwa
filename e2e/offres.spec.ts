@@ -268,8 +268,12 @@ test("une ancienne offre se republie en changeant seulement la date", async () =
   await publish.click();
   await expect(marie.getByText("Choisissez une date de début.")).toBeVisible();
   await marie.getByLabel("Début").fill(inDays(6));
-  await expect(marie.getByLabel(/Urgent/)).toBeHidden(); // trop loin pour être urgent
+  await expect(marie.getByText("Trop tôt pour cette date")).toBeVisible(); // trop loin pour être urgent
   await shot(marie, "republier");
+  await marie.getByLabel(/Urgent/).check();
+  await publish.click();
+  await expect(marie.getByText("Décochez « Urgent »")).toBeVisible();
+  await marie.getByLabel(/Urgent/).uncheck();
   await publish.click();
   await expect(marie.getByText("Votre offre est en ligne.")).toBeVisible();
   await expect(marie.getByText("Pourvue", { exact: true })).toBeVisible();
