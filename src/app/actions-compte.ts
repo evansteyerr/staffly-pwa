@@ -8,7 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { loginEmail } from "@/lib/email-modeles";
 import { loginSchema, parseForm, profileSchema, safeNext, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { locate } from "@/lib/lieu";
+import { locate, officialCity } from "@/lib/lieu";
 import { callAsUser, currentContext, currentUser, homeOf, RuleError, userClient } from "@/lib/session";
 
 const HOUR = 3600;
@@ -76,7 +76,7 @@ export async function saveProfile(_previous: FormState, data: FormData): Promise
   try {
     await callAsUser("save_candidate", {
       p_first_name: profile.firstName,
-      p_city: profile.city,
+      p_city: await officialCity(profile.city),
       p_experience: profile.experience,
       p_skills: profile.skills,
       p_adult: true,

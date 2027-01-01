@@ -129,7 +129,7 @@ Proposition : un seul jeu de statuts, « nouveau » étant l'affichage de « env
 Fini quand : une inscription faite depuis un vrai téléphone arrive en base, est confirmée par e-mail et peut être supprimée.
 
 **Ce qui manque encore à la phase 0**
-- Rien n'a été essayé avec les vrais Supabase, Brevo et Vercel, seulement avec des remplaçants locaux. La base de test est une vraie PostgreSQL, mais pas celle de Supabase.
+- Essayé le 1er janvier 2027 avec les vrais Supabase, Brevo et Vercel, sur un iPhone : connexion, inscription et validation d'un établissement, offre, candidature, contact, message. Le reste (photo, urgence, alertes, notifications, tâches du matin) ne l'a été qu'avec des remplaçants locaux.
 - Testé sur un téléphone Android simulé, pas sur un vrai téléphone ni sur Safari.
 - Les pages légales sont une base de travail, à faire relire par le juriste.
 - L'adresse de Vercel dans les mentions légales est à vérifier.

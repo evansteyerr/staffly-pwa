@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { scheduleConflict } from "./horaires";
 import { CONTRATS, EXPERIENCES, SERVICES, keys, METIERS } from "./metiers";
+import { firstNameCase } from "./noms";
 
 export type FormState = {
   status: "idle" | "invalid" | "failed" | "done";
@@ -27,7 +29,7 @@ export const loginSchema = z.object({
 });
 
 export const profileSchema = z.object({
-  firstName: text(1, 60, "Écris ton prénom."),
+  firstName: text(1, 60, "Écris ton prénom.").transform(firstNameCase),
   city: text(2, 80, "Écris le nom de ta ville."),
   skills: z.array(skillId("Choisis un métier de la liste.")).min(1, "Choisis au moins un métier."),
   experience: z.enum(keys(EXPERIENCES), "Choisis ton expérience."),
@@ -37,7 +39,7 @@ export const profileSchema = z.object({
 });
 
 export const establishmentSchema = z.object({
-  firstName: text(1, 60, "Écrivez votre prénom."),
+  firstName: text(1, 60, "Écrivez votre prénom.").transform(firstNameCase),
   name: text(2, 120, "Écrivez le nom de votre établissement."),
   siret: z.string().transform((value) => value.replace(/\s/g, ""))
     .pipe(z.string().regex(/^[0-9]{14}$/, "Un SIRET compte 14 chiffres. Il figure sur votre Kbis ou vos factures.")),
@@ -75,6 +77,8 @@ export const jobSchema = z
     if (job.contract === "extra" && (job.serviceHours === null || job.serviceHours < 0.5 || job.serviceHours > 12)) {
       add("serviceHours", "Indiquez les heures payées, entre 0,5 et 12. Exemple : 5,5.");
     }
+    const conflict = scheduleConflict(job);
+    if (conflict) add(conflict.field, conflict.message);
     if (job.payUnit === "mois" && job.weeklyHours === null) {
       add("weeklyHours", "Pour un salaire au mois, indiquez les heures par semaine.");
     }

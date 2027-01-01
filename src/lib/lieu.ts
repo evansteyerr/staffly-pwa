@@ -1,4 +1,5 @@
 import "server-only";
+import { cityName } from "./noms";
 
 export type Point = { lat: number; lng: number };
 
@@ -21,3 +22,6 @@ export async function locate(query: string, type?: "municipality"): Promise<(Poi
     return null;
   }
 }
+
+/** Écrit la ville avec son nom officiel : « vannes » devient « Vannes ». */
+export const officialCity = async (typed: string) => cityName(typed, (await locate(typed, "municipality"))?.city);

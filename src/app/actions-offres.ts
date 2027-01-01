@@ -9,7 +9,7 @@ import { findDiscrimination } from "@/lib/discrimination";
 import { confirmedEmail, newApplicationEmail, newMessageEmail, reviewEmail, toReviewEmail } from "@/lib/email-modeles";
 import { establishmentSchema, jobSchema, parseForm, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { locate } from "@/lib/lieu";
+import { locate, officialCity } from "@/lib/lieu";
 import { notify, notifyCandidates, sendAlerts } from "@/lib/notifier";
 import { callAsUser, currentContext, currentUser, RuleError } from "@/lib/session";
 import { checkSiret } from "@/lib/siret";
@@ -185,7 +185,7 @@ export async function createEstablishment(_previous: FormState, data: FormData):
       return { status: "failed", message: "Trop d’essais. Réessayez dans une heure.", values: form.values };
     }
     id = await callAsUser<string>("create_establishment", {
-      p_first_name: input.firstName, p_name: input.name, p_siret: input.siret, p_city: input.city,
+      p_first_name: input.firstName, p_name: input.name, p_siret: input.siret, p_city: await officialCity(input.city),
       p_address: input.address, p_phone: input.phone, p_cuisine: input.cuisine, p_district: input.district,
     });
   } catch (error) {

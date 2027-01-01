@@ -19,7 +19,8 @@ elles vont uniquement dans Vercel. Les menus exacts des sites peuvent avoir chan
 1. Crée un compte sur brevo.com. L'offre gratuite permet 300 e-mails par jour.
 2. Authentifie ton domaine : Brevo te donne des lignes DNS à copier chez ton vendeur de domaine. Sans cela, les e-mails finissent en spam.
 3. Désactive le suivi des clics et des ouvertures des e-mails transactionnels : la page de confidentialité n'annonce aucun suivi.
-4. Crée une clé API **restreinte** : « Emails transactionnels » sur *Tous*, tout le reste sur *Aucune*.
+4. Brevo ajoute un lien « Se désabonner » à tous les e-mails, même ceux de connexion. Demande à son support de le remplacer par l'en-tête « List-Help ». Vérifie aussi qu'une personne désabonnée reçoit encore son lien de connexion.
+5. Crée une clé API **restreinte** : « Emails transactionnels » sur *Tous*, tout le reste sur *Aucune*.
 
 ## 4. Vercel (le site)
 1. Importe ce dépôt depuis vercel.com/new. Garde un seul projet relié : sinon chaque envoi publie plusieurs sites. La branche `main` donne le site public, les autres branches une adresse de test (*Preview*).

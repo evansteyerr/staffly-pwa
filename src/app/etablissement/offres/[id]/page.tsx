@@ -57,7 +57,7 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
         return group.length > 0 && (
           <section key={name} className="mt-8">
             <h2 className="text-xl">{name} ({group.length})</h2>
-            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} urgent={job.urgent} />)}</ul>
+            <ul className="mt-3 flex flex-col gap-4">{group.map((item) => <Candidature key={item.id} item={item} urgent={job.urgent} extra={job.contract === "extra"} />)}</ul>
           </section>
         );
       })}
@@ -83,9 +83,14 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
   );
 }
 
-function Candidature({ item, urgent }: { item: ReceivedApplication; urgent: boolean }) {
+function Candidature({ item, urgent, extra }: { item: ReceivedApplication; urgent: boolean; extra: boolean }) {
   const { id, status } = item;
+  // Un extra se décide vite : on retient. Ailleurs, on propose d'abord un entretien.
+  const keepFirst = status === "entretien" || (extra && status === "contactee");
   const move = (next: ApplicationStatus) => moveApplication.bind(null, id, next);
+  const interview = (
+    <div className="col-span-full"><BoutonAction main={!extra} run={move("entretien")} label="Proposer un entretien" /></div>
+  );
   return (
     <li className="rounded-lg border border-line p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -111,12 +116,13 @@ function Candidature({ item, urgent }: { item: ReceivedApplication; urgent: bool
       {!["retenue", "refusee"].includes(status) && (
         <div className="mt-3 grid grid-cols-2 gap-3">
           {["envoyee", "vue"].includes(status) && <div className="col-span-full"><BoutonAction main run={move("contactee")} label="Contacter" /></div>}
-          {status === "contactee" && <div className="col-span-full"><BoutonAction main run={move("entretien")} label="Proposer un entretien" /></div>}
+          {status === "contactee" && !extra && interview}
           <BoutonAction
-            run={move("retenue")} label="Retenir" main={status === "entretien"}
+            run={move("retenue")} label="Retenir" main={keepFirst}
             confirm={`${urgent ? "Le candidat reçoit un e-mail et confirme sa venue : l’offre se ferme alors toute seule." : "Le candidat reçoit un e-mail."} À vous de faire le contrat et la déclaration d’embauche (DPAE) avant qu’il commence.`}
           />
           <BoutonAction run={move("refusee")} label="Refuser" confirm="Le candidat reçoit un refus poli par e-mail. C’est définitif." />
+          {status === "contactee" && extra && interview}
         </div>
       )}
       <div className="mt-3">
