@@ -111,6 +111,10 @@ export function openDatabase(config: ServiceConfig) {
         name: string; status: string; memberEmails: string[];
       };
     },
+    /** Rappels à envoyer maintenant. Chacun ne sort qu'une fois. */
+    async takeReminders() {
+      return (await call("take_reminders")) as { application: string; kind: "veille" | "heures" | "correction" }[];
+    },
     async purge() {
       return (await call("purge_expired")) as number;
     },

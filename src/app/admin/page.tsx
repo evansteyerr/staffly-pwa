@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { closeJob, reviewEstablishment } from "@/app/actions-offres";
 import { BoutonAction } from "@/components/BoutonAction";
 import { Ecran } from "@/components/Navigation";
-import { moment } from "@/lib/affichage";
+import { day, moment, period } from "@/lib/affichage";
+import { clock, duration, reasonText, worked } from "@/lib/missions";
 import { callAsUser, currentContext } from "@/lib/session";
-import type { EstablishmentToReview, FlaggedJob } from "@/lib/types";
+import type { EstablishmentToReview, FlaggedJob, OpenDispute } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -22,9 +23,10 @@ const inTrade = (code: string) => /^5[56]/.test(code);
 export default async function Page() {
   // Une page introuvable, plutôt qu'un refus : on ne confirme pas qu'elle existe.
   if (!(await currentContext())?.admin) notFound();
-  const [toReview, flagged] = await Promise.all([
+  const [toReview, flagged, disputes] = await Promise.all([
     callAsUser<EstablishmentToReview[]>("establishments_to_review"),
     callAsUser<(FlaggedJob | null)[]>("flagged_jobs").then((jobs) => jobs.filter((job) => job !== null)),
+    callAsUser<OpenDispute[]>("open_disputes"),
   ]);
   return (
     <Ecran current="profil" title="Admin">
@@ -67,12 +69,37 @@ export default async function Page() {
         {flagged.map((job) => (
           <li key={job.id} className="rounded-lg border border-line p-5">
             <h3 className="text-xl font-bold">{job.skill}, {job.establishment}</h3>
-            <p className="my-2">Mots repérés : {job.terms.map((term) => `« ${term} »`).join(", ")}</p>
+            <p className="my-2">Mots repérés : {job.terms.map((term) => `« ${term} »`).join(", ")}</p>
             <Link href={`/offres/${job.id}`} className="mb-2 inline-flex min-h-11 items-center text-bleu underline">Lire l’offre</Link>
             <BoutonAction run={closeJob.bind(null, job.id, "retiree")} label="Retirer l’offre" confirm="L’offre disparaît et les candidats en attente reçoivent un refus poli." />
           </li>
         ))}
       </ul>
+      <h2 className="mt-8 text-xl">Désaccords ({disputes.length})</h2>
+      <ul className="mt-3 flex flex-col gap-4">{disputes.map((item) => <Litige key={item.id} item={item} />)}</ul>
     </Ecran>
+  );
+}
+
+/** Les deux versions, l'une sous l'autre. */
+function Litige({ item }: { item: OpenDispute }) {
+  const { clocking, firstName, establishment } = item;
+  const line = (hours: { startedAt: string; endedAt: string | null; breakMinutes: number }) =>
+    hours.endedAt ? `${clock(hours.startedAt)} à ${clock(hours.endedAt)}, pause ${duration(hours.breakMinutes)}, soit ${duration(worked(hours)!)}` : `arrivée à ${clock(hours.startedAt)}, départ non pointé`;
+  const rows = clocking
+    ? [[`Pointage de ${firstName}${clocking.manual ? ", écrit après coup" : ""}`, line(clocking)],
+       [`Correction de ${establishment}`, clocking.proposal && `${line(clocking.proposal)}. « ${clocking.proposal.reason} »`]]
+    : item.kind === "absence" ? [[establishment, `Absence signalée, ${day(item.absentDay!)}`]]
+    : [[item.by === "candidat" ? establishment : firstName, `Annulation. Raison : ${reasonText(item.reason)}`]];
+  return (
+    <li className="rounded-lg border border-line p-5">
+      <h3 className="text-xl font-bold">{{ heures: "Heures", absence: "Absence", annulation: "Annulation" }[item.kind]} : {firstName}, {establishment}</h3>
+      <p className="text-[15px] text-muted">{item.skill} · {clocking ? day(clocking.day) : period(item)}</p>
+      <dl className="mt-3 flex flex-col gap-3 [&_dt]:font-bold">
+        {[...rows, [`Réponse de ${item.by === "candidat" ? firstName : establishment}, ${moment(item.openedAt)}`, `« ${item.note} »`]].map(([name, value]) => (
+          <div key={name}><dt>{name}</dt><dd className="break-words">{value}</dd></div>
+        ))}
+      </dl>
+    </li>
   );
 }

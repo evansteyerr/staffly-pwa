@@ -11,7 +11,7 @@ const TABLES = [
   "profiles", "admins", "candidates", "candidate_private", "candidate_skills", "establishments",
   "establishment_checks", "members", "sites", "site_private", "jobs", "applications", "audit_log",
   "favorites", "messages", "availabilities", "notification_settings", "notifications", "push_subscriptions",
-  "talent_pool", "blocked_establishments", "missions", "clockings",
+  "talent_pool", "blocked_establishments", "missions", "clockings", "disputes",
 ];
 
 /** Exécute une requête comme le ferait Supabase pour cette personne (null = visiteur). */
@@ -94,6 +94,7 @@ describe("droits généraux", () => {
       "application_mail", "confirm_preregistration", "delete_preregistration", "drop_push", "establishment_mail",
       "hit_rate_limit", "invitation_mail", "preregister", "purge_expired", "push_targets", "release_alerts",
       "save_establishment_check", "set_candidate_position", "set_site_position", "stop_alerts", "take_alerts",
+      "take_reminders",
     ]);
     for (const call of ["private.ensure_profile('candidat', 'X')", "private.log('x', null)"]) {
       await expect(as(sophie, `select ${call}`)).rejects.toThrow(/permission denied/);
@@ -725,6 +726,133 @@ describe("missions et pointage", () => {
     await call(sophie, "start_work($1)", id);
     await call(sophie, "block_establishment($1, true)", marie.id);
     expect(await count(marie.user, "clockings")).toBe(0);
+  });
+
+  describe("valider les heures", () => {
+    /** Un service fini hier : 17 h 58 à 0 h 10, 30 min de pause. */
+    async function finished() {
+      const id = await mission();
+      await db.query("update public.jobs set starts_on = private.paris_today() - 2, ends_on = private.paris_today() - 2");
+      await call(sophie, "write_hours($1, private.paris_today() - 2, '17:58', '00:10', 30)", id);
+      const { rows } = await db.query<{ id: string }>("select id from public.clockings where application_id = $1", [id]);
+      return { id, clocking: rows[0].id };
+    }
+    type State = { validatedAt: string | null; startedAt: string; endedAt: string; proposal: { endedAt: string; reason: string } | null };
+    const state = async (id: string) => (await read(sophie, id)) as unknown as
+      { clockings: State[]; disputes: { kind: string; closedAt: string | null }[]; absentDay: string | null };
+    const correct = (user: string, clocking: string, end = "23:58", reason = "Salle rangée") =>
+      call(user, "correct_hours($1, '17:58', $2, 30, $3)", clocking, end, reason);
+
+    it("l'établissement valide, et c'est figé", async () => {
+      const { id, clocking } = await finished();
+      for (const user of [sophie, yanis, rival.user, admin]) {
+        await expect(call(user, "validate_hours($1)", clocking)).rejects.toThrow("INTERDIT");
+        await expect(correct(user, clocking)).rejects.toThrow("INTERDIT");
+      }
+      expect((await value<{ toCheck: number }[]>(marie.user, "public.my_jobs()"))[0].toCheck).toBe(1);
+      await call(marie.user, "validate_hours($1)", clocking);
+      expect((await state(id)).clockings[0].validatedAt).not.toBeNull();
+      await expect(correct(marie.user, clocking)).rejects.toThrow("DEJA_VALIDE");
+      expect((await value<{ toCheck: number }[]>(marie.user, "public.my_jobs()"))[0].toCheck).toBe(0);
+    });
+
+    it("une correction garde le pointage d'origine, et l'extra doit dire oui", async () => {
+      const { id, clocking } = await finished();
+      await expect(correct(marie.user, clocking, "00:10")).rejects.toThrow("RIEN_A_CORRIGER");
+      await expect(correct(marie.user, clocking, "23:58", "")).rejects.toThrow("proposed_reason");
+      await correct(marie.user, clocking);
+      const [before] = (await state(id)).clockings;
+      expect(before.validatedAt).toBeNull();
+      expect(Date.parse(before.endedAt) - Date.parse(before.proposal!.endedAt)).toBe(12 * 60_000);
+      await expect(call(marie.user, "answer_correction($1, true)", clocking)).rejects.toThrow("INTERDIT");
+      await call(sophie, "answer_correction($1, true)", clocking);
+      const [after] = (await state(id)).clockings;
+      expect(after.validatedAt).not.toBeNull();
+      expect(after.endedAt).toBe(before.endedAt);
+      expect(after.proposal).toMatchObject({ reason: "Salle rangée" });
+    });
+
+    it("un désaccord se signale, l'admin le lit, un accord le referme", async () => {
+      const { id, clocking } = await finished();
+      await expect(call(sophie, "answer_correction($1, false, 'Non')", clocking)).rejects.toThrow("INTERDIT");
+      await correct(marie.user, clocking);
+      await call(sophie, "answer_correction($1, false, 'Je suis partie à 0 h 10')", clocking);
+      await expect(call(sophie, "answer_correction($1, false, 'Encore')", clocking)).rejects.toThrow("DEJA_SIGNALE");
+      expect(await value(admin, "public.open_disputes()")).toMatchObject([{ kind: "heures", by: "candidat", firstName: "Sophie" }]);
+      for (const user of [sophie, marie.user]) expect(await value(user, "public.open_disputes()")).toEqual([]);
+      for (const user of [yanis, rival.user]) expect(await count(user, "disputes")).toBe(0);
+      await call(marie.user, "validate_hours($1)", clocking);
+      const after = await state(id);
+      expect(after.disputes[0].closedAt).not.toBeNull();
+      expect(after.clockings[0].proposal).toBeNull();
+    });
+
+    it("un service en cours ne se corrige pas, un départ oublié si", async () => {
+      const id = await mission();
+      await call(sophie, "start_work($1)", id);
+      const { rows: [{ id: clocking }] } = await db.query<{ id: string }>("select id from public.clockings");
+      await expect(call(marie.user, "validate_hours($1)", clocking)).rejects.toThrow("PAS_FINI");
+      await expect(call(marie.user, "correct_hours($1, '00:00', '00:01', 0, 'Erreur')", clocking)).rejects.toThrow("PAS_FINI");
+      await db.query(`update public.jobs set starts_on = private.paris_today() - 2`);
+      await db.query(`update public.clockings set day = private.paris_today() - 2, started_at = (private.paris_today() - 2 + time '17:58') at time zone 'Europe/Paris'`);
+      await correct(marie.user, clocking);
+      await expect(call(sophie, "write_hours($1, private.paris_today() - 2, null, '23:00', 0)", id)).rejects.toThrow("DEJA_CORRIGE");
+      await call(sophie, "answer_correction($1, true)", clocking);
+      expect((await state(id)).clockings[0].validatedAt).not.toBeNull();
+    });
+
+    it("une absence se signale, se conteste, et se corrige", async () => {
+      const id = await mission();
+      const report = (user: string, day: string) => call(user, `report_absence($1, ${day})`, id);
+      await expect(report(marie.user, "private.paris_today() + 1")).rejects.toThrow("JOUR_INTERDIT");
+      await expect(report(rival.user, "private.paris_today()")).rejects.toThrow("INTERDIT");
+      await expect(report(sophie, "private.paris_today()")).rejects.toThrow("INTERDIT");
+      await expect(call(sophie, "contest($1, 'absence', 'Faux')", id)).rejects.toThrow("INTERDIT");
+      await report(marie.user, "private.paris_today()");
+      await expect(call(marie.user, "contest($1, 'absence', 'Faux')", id)).rejects.toThrow("INTERDIT");
+      await call(sophie, "contest($1, 'absence', 'J’étais là')", id);
+      await expect(call(sophie, "contest($1, 'absence', 'Encore')", id)).rejects.toThrow("DEJA_SIGNALE");
+      expect(await value(admin, "public.open_disputes()")).toHaveLength(1);
+      await report(marie.user, "null");
+      expect((await state(id)).absentDay).toBeNull();
+      expect(await value(admin, "public.open_disputes()")).toEqual([]);
+      await call(sophie, "start_work($1)", id);
+      await expect(report(marie.user, "private.paris_today()")).rejects.toThrow("DEJA_POINTE");
+    });
+
+    it("une annulation se conteste par l'autre, une seule fois", async () => {
+      const id = await mission({ from: 1 });
+      await call(marie.user, "cancel_mission($1, 'plus_besoin')", id);
+      await expect(call(marie.user, "contest($1, 'annulation', 'Non')", id)).rejects.toThrow("INTERDIT");
+      await expect(call(yanis, "contest($1, 'annulation', 'Non')", id)).rejects.toThrow("INTERDIT");
+      await call(sophie, "contest($1, 'annulation', 'Contrat déjà signé')", id);
+      await db.query("update public.disputes set closed_at = now()");
+      await expect(call(sophie, "contest($1, 'annulation', 'Encore')", id)).rejects.toThrow("DEJA_SIGNALE");
+    });
+
+    it("les rappels partent une seule fois", async () => {
+      const take = async () => (await db.query<{ v: { application: string; kind: string }[] }>("select public.take_reminders() as v")).rows[0].v;
+      const eve = await mission({ from: 1 });
+      expect(await take()).toEqual([{ application: eve, kind: "veille" }]);
+      expect(await take()).toEqual([]);
+      const { id, clocking } = await finished();
+      await db.query("update public.clockings set started_at = started_at - interval '1 day', ended_at = ended_at - interval '1 day'");
+      expect(await take()).toEqual([{ application: id, kind: "heures" }]);
+      await correct(marie.user, clocking);
+      expect(await take()).toEqual([]);
+      await db.query("update public.clockings set proposed_at = proposed_at - interval '3 days'");
+      expect(await take()).toEqual([{ application: id, kind: "correction" }]);
+    });
+
+    it("avant une suppression de compte, on retrouve les missions à annuler", async () => {
+      const id = await mission({ from: 1 });
+      const upcoming = (user: string) => value(user, "public.my_upcoming_missions()");
+      expect(await upcoming(sophie)).toEqual([id]);
+      expect(await upcoming(marie.user)).toEqual([id]);
+      expect(await upcoming(yanis)).toEqual([]);
+      await call(sophie, "cancel_mission($1, 'autre')", id);
+      expect(await upcoming(sophie)).toEqual([]);
+    });
   });
 
   it("les heures sont dans la copie des données, et s'effacent après 3 ans", async () => {

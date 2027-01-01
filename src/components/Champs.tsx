@@ -16,37 +16,38 @@ function describe(name: string, error?: string, hint?: string) {
 const box = (error?: string) =>
   `w-full rounded-lg border bg-white px-3.5 text-base ${error ? "border-2 border-rouge" : "border-field"}`;
 
-type Common = { name: string; label: string; error?: string; hint?: string };
+type Common = { id?: string; name: string; label: string; error?: string; hint?: string };
 
-function Field({ name, label, error, hint, children }: Common & { children: ReactNode }) {
+function Field({ id, name, label, error, hint, children }: Common & { children: ReactNode }) {
+  const key = id ?? name;
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block font-semibold">
+      <label htmlFor={key} className="mb-1.5 block font-semibold">
         {label}
       </label>
       {hint && (
-        <p id={`${name}-aide`} className="-mt-1 mb-1.5 text-sm text-muted">
+        <p id={`${key}-aide`} className="-mt-1 mb-1.5 text-sm text-muted">
           {hint}
         </p>
       )}
       {children}
-      <ErrorText id={`${name}-erreur`}>{error}</ErrorText>
+      <ErrorText id={`${key}-erreur`}>{error}</ErrorText>
     </div>
   );
 }
 
 export function TextField({ label, error, hint, ...input }: Common & ComponentProps<"input">) {
   return (
-    <Field name={input.name} label={label} error={error} hint={hint}>
-      <input id={input.name} {...describe(input.name, error, hint)} className={`h-13 ${box(error)}`} {...input} />
+    <Field id={input.id} name={input.name} label={label} error={error} hint={hint}>
+      <input id={input.name} {...describe(input.id ?? input.name, error, hint)} className={`h-13 ${box(error)}`} {...input} />
     </Field>
   );
 }
 
 export function TextArea({ label, error, hint, ...input }: Common & ComponentProps<"textarea">) {
   return (
-    <Field name={input.name} label={label} error={error} hint={hint}>
-      <textarea id={input.name} rows={4} {...describe(input.name, error, hint)} className={`py-3 ${box(error)}`} {...input} />
+    <Field id={input.id} name={input.name} label={label} error={error} hint={hint}>
+      <textarea id={input.name} rows={4} {...describe(input.id ?? input.name, error, hint)} className={`py-3 ${box(error)}`} {...input} />
     </Field>
   );
 }

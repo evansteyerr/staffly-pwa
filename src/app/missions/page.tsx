@@ -14,6 +14,8 @@ function state(mission: Mission) {
   if (mission.cancelledAt) return "Annulée";
   if (open) return `En service depuis ${clock(open.startedAt)}`;
   if (canStart) return "C’est aujourd’hui";
+  if (mission.clockings.some((item) => item.proposal && !item.validatedAt)) return "Heures corrigées, à lire";
+  if (mission.absentDay) return "Absence signalée";
   const total = totalWorked(mission.clockings);
   if (over && missing.length > 0) return "Il manque des heures";
   return total > 0 || over ? `${duration(total)} de travail` : null;

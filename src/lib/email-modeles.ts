@@ -238,3 +238,62 @@ export function cancelledEmail(input: {
         button: { label: "Voir la mission", url }, editor,
       });
 }
+
+type MissionMail = {
+  firstName: string; establishment: string; skill: string; contract: Job["contract"]; startsOn: string; endsOn: string | null;
+  url: string; editor: string;
+};
+/** Heures, absences, désaccords et rappels. Partent toujours, comme une annulation. */
+export function missionEmail(kind: keyof typeof MISSION, mail: MissionMail) {
+  const { subject, title, body, label } = MISSION[kind](mail);
+  return layout({ subject, title, body: `${mail.skill}. ${period(mail)}. ${body}`, button: { label, url: mail.url }, editor: mail.editor });
+}
+type Copy = (mail: MissionMail) => { subject: string; title: string; body: string; label: string };
+const MISSION = {
+  veille: ({ establishment, skill }) => ({
+    subject: `Demain : ${skill}, ${establishment}`, title: "C’est demain",
+    body: `${establishment} compte sur toi. L’adresse et les horaires sont dans ta mission. Un empêchement ? Dis-le maintenant.`,
+    label: "Voir ma mission",
+  }),
+  heures: ({ firstName }) => ({
+    subject: `Les heures de ${firstName} attendent votre réponse`, title: `Validez les heures de ${firstName}`,
+    body: "Un service est fini depuis plus de 2 jours. Validez les heures, ou corrigez-les. Sans réponse, elles restent notées « pas encore validées ».",
+    label: "Voir les heures",
+  }),
+  correction: ({ establishment }) => ({
+    subject: `${establishment} attend ta réponse sur tes heures`, title: "Tes heures ont été corrigées",
+    body: `${establishment} a proposé d’autres heures que ton pointage. Dis si tu es d’accord. Sans réponse, rien n’est accepté à ta place.`,
+    label: "Voir la correction",
+  }),
+  corrigees: ({ establishment }) => ({
+    subject: `${establishment} a corrigé tes heures`, title: "Tes heures ont été corrigées",
+    body: `${establishment} propose d’autres heures que ton pointage, et dit pourquoi. Tu peux accepter ou dire non.`,
+    label: "Voir la correction",
+  }),
+  refusees: ({ firstName }) => ({
+    subject: `${firstName} n’est pas d’accord avec vos heures`, title: `${firstName} n’est pas d’accord`,
+    body: "Lisez sa réponse, puis validez son pointage ou proposez une autre correction. Le plus simple est souvent de s’appeler.",
+    label: "Lire sa réponse",
+  }),
+  absence: ({ establishment }) => ({
+    subject: `${establishment} signale ton absence`, title: "Une absence est signalée",
+    body: `${establishment} a signalé ton absence au travail. C’est faux ? Écris tes heures ou réponds depuis ta mission. Rien n’est affiché sur ton profil.`,
+    label: "Répondre",
+  }),
+  contesteeParExtra: ({ firstName }) => ({
+    subject: `${firstName} n’est pas d’accord`, title: `${firstName} n’est pas d’accord`,
+    body: "Cette personne conteste ce que vous avez indiqué. Lisez sa réponse. Nous lisons les deux versions.",
+    label: "Lire sa réponse",
+  }),
+  contesteeParEtablissement: ({ establishment }) => ({
+    subject: `${establishment} conteste ton annulation`, title: "Ton annulation est contestée",
+    body: `${establishment} n’est pas d’accord et dit pourquoi. Nous lisons les deux versions. Rien n’est affiché sur ton profil.`,
+    label: "Lire le message",
+  }),
+  // Pour nous.
+  litige: ({ firstName, establishment }) => ({
+    subject: `Désaccord à lire : ${firstName}, ${establishment}`, title: "Un désaccord est ouvert",
+    body: `${firstName} et ${establishment} ne sont pas d’accord. Les deux versions sont dans la page admin.`,
+    label: "Lire les deux versions",
+  }),
+} satisfies Record<string, Copy>;

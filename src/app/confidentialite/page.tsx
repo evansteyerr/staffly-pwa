@@ -31,7 +31,7 @@ export default async function Page() {
             <li>Vous pouvez cacher votre profil à un établissement. Il n’en est pas informé.</li>
             <li>Notifications : si vous les activez, l’adresse technique de l’appareil est enregistrée, et le message passe, chiffré, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft). Se déconnecter les coupe.</li>
             <li>Établissements : nom, SIRET, adresse, téléphone, photo des lieux, offres. Le SIRET est vérifié dans l’annuaire public des entreprises.</li>
-            <li>Missions : date, annulation et raison choisie dans une liste, heures d’arrivée, de départ et de pause. Elles sont vues par l’extra et par l’établissement, sans suivi de position, et effacées 3 ans après la mission.</li>
+            <li>Missions : date, annulation et raison choisie dans une liste, heures d’arrivée, de départ et de pause, corrections, absences signalées et réponses. Elles sont vues par l’extra et par l’établissement, et par nous en cas de désaccord, sans suivi de position, et effacées 3 ans après la mission.</li>
             <li>Messages : lus par les deux personnes de la conversation.</li>
             <li>« Autour de moi » : la position n’est demandée que si vous touchez ce bouton. Elle est arrondie à 1 km environ et n’est pas enregistrée dans votre compte.</li>
             <li>La carte vient de l’IGN, qui reçoit l’adresse IP de l’appareil quand elle s’affiche.</li>

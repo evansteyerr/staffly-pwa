@@ -9,6 +9,7 @@ import { loginEmail } from "@/lib/email-modeles";
 import { loginSchema, parseForm, profileSchema, safeNext, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
 import { findTown, type Point } from "@/lib/lieu";
+import { messagesBeforeLeaving, notify } from "@/lib/notifier";
 import { callAsUser, currentContext, currentUser, homeOf, RuleError, userClient } from "@/lib/session";
 
 const HOUR = 3600;
@@ -118,10 +119,13 @@ export async function deleteAccount(_previous: FormState, data: FormData): Promi
     return { status: "failed", message: "Il faut d’abord cocher la case de confirmation." };
   }
   const config = getProduct();
-  const photo = (await currentContext())?.establishment?.photo;
+  const context = await currentContext();
+  const photo = context?.establishment?.photo;
   try {
+    const messages = await messagesBeforeLeaving(await callAsUser<string[]>("my_upcoming_missions"), context?.role === "candidat");
     if (photo && config) await openDatabase(config).removePhoto(photo);
     await callAsUser("delete_my_account");
+    if (messages.length > 0) await notify(async () => messages);
   } catch (error) {
     console.error("Suppression de compte impossible :", error);
     return { status: "failed", message: "Le compte n’est pas supprimé. Il faut réessayer dans une minute." };

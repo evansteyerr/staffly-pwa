@@ -371,7 +371,7 @@ test("une urgence part tout de suite, par e-mail et sur le téléphone", async (
   // Le résumé du matin ne répète pas ce qui est déjà parti.
   const cron = (key: string) => sophie.request.get("/api/cron/alertes", { headers: { authorization: `Bearer ${key}` } });
   expect((await cron("faux")).status()).toBe(401);
-  expect(await (await cron(openEnv.CRON_SECRET)).json()).toEqual({ sent: 0 });
+  expect(await (await cron(openEnv.CRON_SECRET)).json()).toEqual({ sent: 0, reminders: 0 });
 });
 
 test("vivier : garder, noter, inviter", async () => {
@@ -423,6 +423,10 @@ test("mission : elle annule, l'établissement est prévenu", async () => {
   await expect(sophie.getByRole("heading", { name: /^Demain, 18/ })).toBeVisible();
   await expect(sophie.getByRole("button", { name: "J’arrive" })).toHaveCount(0);
   await shot(sophie, "mission-demain");
+  const morning = async () => (await sophie.request.get("/api/cron/alertes", { headers: { authorization: `Bearer ${openEnv.CRON_SECRET}` } })).json();
+  expect(await morning()).toMatchObject({ reminders: 1 });
+  expect((await emails("sophie@exemple.fr")).at(-1)!.subject).toContain("Demain : Serveur ou serveuse");
+  expect(await morning()).toMatchObject({ reminders: 0 });
   await sophie.getByRole("button", { name: "Je ne peux plus venir" }).click();
   await sophie.getByRole("button", { name: "Confirmer l’annulation" }).click();
   await expect(sophie.getByText("Il faut choisir une raison.")).toBeVisible();
@@ -436,6 +440,16 @@ test("mission : elle annule, l'établissement est prévenu", async () => {
   await marie.reload();
   await expect(marie.getByText("Ne peut plus venir.")).toBeVisible();
   await shot(marie, "mission-annulee");
+  await marie.getByRole("button", { name: "Contester l’annulation" }).click();
+  await marie.getByRole("button", { name: "Envoyer" }).click();
+  await expect(marie.getByText("Il faut écrire une phrase.")).toBeVisible();
+  await marie.getByLabel("Pourquoi n’êtes-vous pas d’accord ?").fill("Le contrat était signé.");
+  await shot(marie, "contester");
+  await marie.getByRole("button", { name: "Envoyer" }).click();
+  await expect(marie.getByText("Votre réponse :")).toBeVisible();
+  expect((await emails("sophie@exemple.fr")).at(-1)!.subject).toContain("conteste ton annulation");
+  await sophie.reload();
+  await expect(sophie.getByText("« Le contrat était signé. »")).toBeVisible();
 });
 
 test("mission : elle pointe, l'établissement voit ses heures", async () => {
@@ -457,6 +471,28 @@ test("mission : elle pointe, l'établissement voit ses heures", async () => {
   await sophie.getByRole("button", { name: "Je confirme ma venue" }).first().click();
   await expect(sophie.getByRole("link", { name: "Voir ma mission" })).toHaveCount(2); // avec celle qu'elle a annulée
   expect((await emails("marie@exemple.fr")).at(-1)!.textContent).toContain("reste en ligne");
+
+  // Le lendemain, rien de pointé : l'établissement signale une absence, elle répond, il revient dessus.
+  await fetch(`${FAUX}/test/decaler?jours=-1`);
+  await marie.reload();
+  await marie.getByRole("button", { name: /Signaler une absence/ }).click();
+  await shot(marie, "absence-signaler");
+  await marie.getByRole("button", { name: /^Oui, signaler/ }).click();
+  await expect(marie.getByText(/Absence signalée/)).toBeVisible();
+  const absence = (await emails("sophie@exemple.fr")).at(-1)!;
+  expect(absence.subject).toContain("signale ton absence");
+  await sophie.goto(link(absence));
+  await shot(sophie, "absence");
+  await sophie.getByRole("button", { name: "Je ne suis pas d’accord" }).click();
+  await sophie.getByLabel("Que s’est-il passé ?").fill("J’ai travaillé, j’ai oublié de pointer.");
+  await sophie.getByRole("button", { name: "Envoyer" }).click();
+  await expect(sophie.getByText("Ta réponse :")).toBeVisible();
+  await marie.reload();
+  await expect(marie.getByText(/j’ai oublié de pointer/)).toBeVisible();
+  await shot(marie, "absence-reponse");
+  await marie.getByRole("button", { name: "Cette personne est bien venue" }).click();
+  await expect(marie.getByText(/Absence signalée/)).toHaveCount(0);
+  await fetch(`${FAUX}/test/decaler?jours=1`);
 
   await sophie.goto("/profil");
   await sophie.getByRole("link", { name: "Mes missions" }).click();
@@ -496,6 +532,46 @@ test("mission : elle pointe, l'établissement voit ses heures", async () => {
   await shot(marie, "mission-heures");
 });
 
+test("heures : il corrige, elle dit non, l'admin lit, il garde le pointage", async () => {
+  await marie.goto("/etablissement");
+  await shot(marie, "offres-a-valider");
+  await marie.getByRole("link", { name: /1 service à valider/ }).click();
+  await marie.getByRole("button", { name: "Corriger", exact: true }).click();
+  await expect(marie.getByLabel("Arrivée")).toHaveValue("00:00");
+  await marie.getByLabel("Pourquoi ?").fill("Départ plus tard");
+  await marie.getByRole("button", { name: "Envoyer la correction" }).click();
+  await expect(marie.getByText("Ce sont les mêmes heures. Il suffit de valider.")).toBeVisible();
+  await marie.getByLabel("Départ").fill("00:02");
+  await shot(marie, "heures-corriger");
+  await marie.getByRole("button", { name: "Envoyer la correction" }).click();
+  await expect(marie.getByText("Correction à accepter")).toBeVisible();
+  const mail = (await emails("sophie@exemple.fr")).at(-1)!;
+  expect(mail.subject).toContain("a corrigé tes heures");
+  await sophie.goto(link(mail));
+  await shot(sophie, "heures-corrigees");
+  await sophie.getByRole("button", { name: "Pas d’accord" }).click();
+  await sophie.getByLabel("Qu’est-ce qui ne va pas ?").fill("Je suis partie avant.");
+  await shot(sophie, "heures-desaccord");
+  await sophie.getByRole("button", { name: "Envoyer" }).click();
+  await expect(sophie.getByText("Désaccord", { exact: true })).toBeVisible();
+  expect((await emails("marie@exemple.fr")).at(-1)!.subject).toContain("n’est pas d’accord avec vos heures");
+
+  await admin.goto("/admin");
+  await expect(admin.getByRole("heading", { name: "Désaccords (2)" })).toBeVisible();
+  await expect(admin.getByText("« Je suis partie avant. »")).toBeVisible();
+  await shot(admin, "admin-desaccords");
+
+  await marie.reload();
+  await expect(marie.getByText("« Je suis partie avant. »")).toBeVisible();
+  await shot(marie, "heures-reponse");
+  await marie.getByRole("button", { name: "Garder le pointage" }).click();
+  await expect(marie.getByText("Heures validées")).toBeVisible();
+  await sophie.reload();
+  await expect(sophie.getByText("Heures validées")).toBeVisible();
+  await expect(sophie.getByRole("button", { name: "Pas d’accord" })).toHaveCount(0);
+  await shot(sophie, "heures-validees");
+});
+
 test("cacher son profil, et arrêter les alertes sans se connecter", async () => {
   const offer = link((await emails("sophie@exemple.fr")).find(({ subject }) => subject.startsWith("Urgent"))!);
   await sophie.goto(offer);
@@ -525,11 +601,17 @@ test("export, déconnexion et suppression du compte", async () => {
   await sophie.goto("/compte");
   const [download] = await Promise.all([sophie.waitForEvent("download"), sophie.getByRole("link", { name: "Télécharger" }).click()]);
   expect(download.suggestedFilename()).toBe("mes-donnees.json");
+  await fetch(`${FAUX}/test/decaler?jours=1`);
+  await sophie.reload();
+  await expect(sophie.getByText(/Une mission est prévue/)).toBeVisible();
   await sophie.getByLabel("Je veux supprimer ce compte pour toujours.").check();
   await sophie.getByRole("button", { name: "Supprimer le compte" }).click();
   await sophie.waitForURL("**/offres");
   await sophie.goto("/candidatures");
   await expect(sophie).toHaveURL(/connexion/);
+  const left = (await emails("marie@exemple.fr")).at(-1)!;
+  expect(left.subject).toContain("Sophie ne vient plus");
+  expect(left.textContent).toContain("compte supprimé");
 
   await marie.goto("/compte");
   await marie.getByLabel("Je veux supprimer ce compte pour toujours.").check();

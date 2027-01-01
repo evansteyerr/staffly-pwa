@@ -2,7 +2,7 @@ import "server-only";
 import { openDatabase } from "./base";
 import { getLegal, getProduct } from "./config";
 import { sendEmail } from "./email";
-import { alertEmail, statusEmail, type Email } from "./email-modeles";
+import { alertEmail, cancelledEmail, missionEmail, statusEmail, type Email } from "./email-modeles";
 import { createToken } from "./jeton";
 import { sendPush } from "./push";
 
@@ -71,6 +71,54 @@ export const notifyCandidates = (applications: string[]) =>
       return content ? [{ to: mail.candidate!.email, profile: mail.candidate!.id, content, url }] : [];
     });
   });
+
+const TO_MEMBERS: Parameters<typeof missionEmail>[0][] = ["heures", "refusees", "contesteeParExtra"];
+const DISPUTES: Parameters<typeof missionEmail>[0][] = ["refusees", "contesteeParExtra", "contesteeParEtablissement"];
+/** Un événement de mission, envoyé à la bonne personne. Un désaccord nous arrive aussi. */
+async function missionMessages({ config, legal, database }: Mailer, id: string, kind: Parameters<typeof missionEmail>[0]): Promise<Message[]> {
+  const mail = await database.applicationMail(id, "mission");
+  const members = TO_MEMBERS.includes(kind);
+  const url = `${config.SITE_URL}${members ? `/etablissement/offres/${mail.jobId}` : `/missions/${id}`}`;
+  const content = missionEmail(kind, { ...mail, url, editor: legal.LEGAL_NAME });
+  const people = members ? mail.members : mail.candidate ? [mail.candidate] : [];
+  const messages: Message[] = people.map(({ id: profile, email: to }) => ({ to, profile, content, url }));
+  if (DISPUTES.includes(kind)) {
+    const editor = legal.LEGAL_NAME;
+    messages.push({ to: legal.LEGAL_EMAIL, content: missionEmail("litige", { ...mail, url: `${config.SITE_URL}/admin`, editor }) });
+  }
+  return messages;
+}
+export const notifyMission = (id: string, kind: Parameters<typeof missionEmail>[0]) =>
+  notify((mailer) => missionMessages(mailer, id, kind));
+
+/** Chaque matin. Renvoie le nombre de rappels envoyés. */
+export async function sendReminders(): Promise<number> {
+  let count = 0;
+  await notify(async (mailer) => {
+    const messages: Message[] = [];
+    await each(await mailer.database.takeReminders(), async ({ application, kind }) => {
+      messages.push(...(await missionMessages(mailer, application, kind)));
+    });
+    count = messages.length;
+    return messages;
+  });
+  return count;
+}
+
+/** Prépare l'e-mail d'annulation pour l'autre personne. À envoyer ensuite avec notify(). */
+export async function cancelledMessages({ config, legal, database }: Mailer, id: string, reason: string, byCandidate: boolean, page = `/missions/${id}`): Promise<Message[]> {
+  const mail = await database.applicationMail(id, "mission");
+  const url = `${config.SITE_URL}${byCandidate ? `/etablissement/offres/${mail.jobId}` : page}`;
+  const content = cancelledEmail({ ...mail, reason, byCandidate, url, editor: legal.LEGAL_NAME });
+  const people = byCandidate ? mail.members : mail.candidate ? [mail.candidate] : [];
+  return people.map(({ id: profile, email: to }) => ({ to, profile, content, url }));
+}
+/** Avant d'effacer un compte : après, on ne saurait plus qui prévenir. */
+export async function messagesBeforeLeaving(missions: string[], byCandidate: boolean): Promise<Message[]> {
+  const mailer = open();
+  if (!mailer) return [];
+  return (await Promise.all(missions.map((id) => cancelledMessages(mailer, id, "compte supprimé", byCandidate, "/missions")))).flat();
+}
 
 /** Avec une offre : l'alerte urgente, tout de suite. Sans : le résumé du matin. Renvoie le nombre d'envois. */
 export async function sendAlerts(job: string | null, limit = 200): Promise<number> {

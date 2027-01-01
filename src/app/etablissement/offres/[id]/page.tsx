@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { contest, reportAbsence, undoAbsence, validateHours } from "@/app/actions-missions";
 import { closeJob, moveApplication } from "@/app/actions-offres";
 import { keepTalent } from "@/app/actions-alertes";
 import { Annuler } from "@/components/Annuler";
 import { BoutonAction } from "@/components/BoutonAction";
 import { Notice } from "@/components/Champs";
+import { Desaccord } from "@/components/Desaccord";
 import { Ecran } from "@/components/Navigation";
 import { Etiquette, FamilleNom } from "@/components/Offre";
 import { Releve } from "@/components/Releve";
-import { CANDIDATURE, moment, OFFRE, pay, period, phone, soon, today } from "@/lib/affichage";
+import { CANDIDATURE, day, moment, OFFRE, pay, period, phone, soon, today } from "@/lib/affichage";
 import { EXPERIENCES } from "@/lib/metiers";
-import { clock, progress, reasonText } from "@/lib/missions";
+import { clock, plannedBreak, progress, reasonText } from "@/lib/missions";
 import { callAsUser, requireRole } from "@/lib/session";
 import type { ApplicationStatus, JobDetail, ReceivedApplication } from "@/lib/types";
+import { Corriger } from "./Corriger";
 import { Vues } from "./Vues";
 
 export const metadata: Metadata = { title: "Candidatures reçues", robots: { index: false } };
@@ -88,7 +91,12 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
 
 /** Après la confirmation : présence, heures pointées, annulation. */
 function Suivi({ id, job, mission }: { id: string; job: JobDetail; mission: NonNullable<ReceivedApplication["mission"]> }) {
-  const { open, canCancel } = progress({ ...mission, job });
+  const { open, canCancel, absences } = progress({ ...mission, job });
+  const about = (kind: "absence" | "annulation") => mission.disputes.findLast((item) => item.kind === kind && (kind === "annulation" || !item.closedAt));
+  const cancelled = about("annulation");
+  const absent = about("absence");
+  // Après plus de 16 heures, un départ manque : on peut l'ajouter.
+  const late = mission.clockings.some((item) => !item.endedAt && item.id !== open?.id);
   return (
     <div className="mt-4 flex flex-col gap-4">
       {mission.cancelledAt && (
@@ -97,14 +105,39 @@ function Suivi({ id, job, mission }: { id: string; job: JobDetail; mission: NonN
           <br />Raison : {reasonText(mission.reason)}.
         </Notice>
       )}
+      {cancelled && <p className="break-words"><strong>{cancelled.by === "candidat" ? "L’extra conteste :" : "Votre réponse :"}</strong> « {cancelled.note} »</p>}
+      {mission.cancelledBy === "candidat" && !cancelled && (
+        <Desaccord tu={false} run={contest.bind(null, id, "annulation")} label="Contester l’annulation" legend="Pourquoi n’êtes-vous pas d’accord ?" />
+      )}
+      {mission.absentDay && (
+        <div className="flex flex-col gap-3">
+          <Notice tone="danger"><strong>Absence signalée, {day(mission.absentDay)}.</strong></Notice>
+          {absent && <p className="break-words"><strong>Réponse de l’extra :</strong> « {absent.note} »</p>}
+          <BoutonAction run={undoAbsence.bind(null, id)} label="Cette personne est bien venue" />
+        </div>
+      )}
       {open && <Notice tone="ok"><strong>En service depuis {clock(open.startedAt)}</strong></Notice>}
-      {mission.clockings.some((item) => item.endedAt) && (
+      {(late || mission.clockings.some((item) => item.endedAt)) && (
         <div>
           <h4 className="mb-2 font-bold">Heures pointées</h4>
-          <Releve clockings={mission.clockings} />
+          <Releve
+            clockings={mission.clockings} disputes={mission.disputes}
+            actions={(item) => !item.validatedAt && item.id !== open?.id && (
+              <div className={`mt-3 grid gap-3 ${item.proposal ? "" : "grid-cols-2"}`}>
+                {item.endedAt && <BoutonAction main={!item.proposal} run={validateHours.bind(null, item.id)} label={item.proposal ? "Garder le pointage" : "Valider"} />}
+                <Corriger item={item} planned={plannedBreak(job)} />
+              </div>
+            )}
+          />
           <p className="mt-3 text-sm text-muted">Ce relevé vous aide tous les deux. Il ne remplace pas votre décompte du temps de travail.</p>
         </div>
       )}
+      {!mission.absentDay && absences.map((date) => (
+        <BoutonAction
+          key={date} run={reportAbsence.bind(null, id, date)} label={`Signaler une absence${absences.length > 1 ? `, ${soon(date)}` : ""}`}
+          confirm="Seulement si la personne n’est pas venue travailler. Elle reçoit un e-mail et peut répondre. Si elle a juste oublié de pointer, demandez-lui d’écrire ses heures."
+        />
+      ))}
       {canCancel && <Annuler mission={id} who="etablissement" />}
     </div>
   );

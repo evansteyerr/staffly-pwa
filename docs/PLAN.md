@@ -199,13 +199,20 @@ Décisions validées :
 - Heures sans réponse de l'établissement : rappel après 2 jours, jamais acceptées en silence.
 - Un litige ne change ni la paie ni le contrat.
 
-Ordre : 1. missions et pointage (**fait**), 2. validation des heures et désaccords, 3. avis et droit de réponse, 4. espace admin.
+Ordre : 1. missions et pointage (**fait**), 2. validation des heures et désaccords (**fait**), 3. avis et droit de réponse, 4. espace admin.
 
-**Ce qui manque encore après l'étape 1**
-- L'établissement voit les heures, mais ne peut pas encore les valider ni les corriger.
-- Pas de rappel la veille d'une mission.
-- Une absence sans prévenir ne se signale pas encore, et une annulation ne se conteste pas encore.
-- Un candidat qui supprime son compte avant une mission : l'établissement n'est pas prévenu.
+Règles de l'étape 2 :
+- La correction de l'établissement se range à côté du pointage, qui n'est jamais écrasé. Elle ne compte que si l'extra l'accepte.
+- Une absence se signale une fois le service commencé, et s'efface si la personne est bien venue. L'extra peut répondre.
+- Une annulation se conteste une seule fois, par celui qui ne l'a pas décidée.
+- Chaque désaccord nous arrive par e-mail et s'affiche dans la page admin. Rien n'est public.
+- Rappels du matin : la veille d'une mission, et après 2 jours sans réponse sur des heures. Un seul envoi.
+
+**Ce qui manque encore après l'étape 2**
+- La page admin montre les désaccords, mais on ne peut pas encore y écrire une conclusion (étape 4).
+- Les rappels ont besoin de `CRON_SECRET` et de la version de production : Vercel ne lance rien tout seul sur l'adresse de test.
+- Une mission confirmée la veille, après l'envoi du matin, n'a pas de rappel.
+- Supprimer un compte efface aussi ses heures pointées chez l'autre : à trancher avec le juriste.
 **Phase 4** : paiements, référencement, statistiques par ville.
 
 ## 6. Questions pour le juriste

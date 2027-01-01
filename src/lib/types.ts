@@ -50,7 +50,7 @@ export type JobDetail = Job & {
 };
 /** Offre proposée par une alerte. `free` : null si la personne n'a pas indiqué ses disponibilités. */
 export type AlertJob = Job & { free: boolean | null };
-export type MyJob = Job & { applications: number; unseen: number };
+export type MyJob = Job & { applications: number; unseen: number; toCheck: number };
 export type FlaggedJob = Job & { terms: string[] };
 
 export type MyApplication = {
@@ -66,9 +66,23 @@ export type MyApplication = {
   mission: boolean;
 };
 /** Un service pointé. `manual` : écrit après coup, au moins en partie. */
-export type Clocking = { id: string; day: string; startedAt: string; endedAt: string | null; breakMinutes: number; manual: boolean };
+export type Clocking = { id: string; day: string; startedAt: string; endedAt: string | null; breakMinutes: number; manual: boolean;
+  validatedAt: string | null;
+  /** Correction de l'établissement. Le pointage d'origine reste à côté. */
+  proposal: { startedAt: string; endedAt: string; breakMinutes: number; reason: string } | null;
+};
+export type Dispute = {
+  kind: "heures" | "absence" | "annulation"; clocking: string | null; by: "candidat" | "etablissement"; note: string;
+  openedAt: string; closedAt: string | null;
+};
+export type OpenDispute = Omit<Dispute, "clocking" | "closedAt"> & {
+  id: string; firstName: string; establishment: string; skill: string; contract: Job["contract"];
+  startsOn: string; endsOn: string | null; absentDay: string | null; reason: string | null;
+  clocking: Omit<Clocking, "id" | "validatedAt"> | null;
+};
 type MissionState = {
   cancelledAt: string | null; cancelledBy: "candidat" | "etablissement" | null; reason: string | null; clockings: Clocking[];
+  absentDay: string | null; disputes: Dispute[];
 };
 export type Mission = MissionState & { id: string; job: Job; address: string | null; phone: string | null };
 export type ReceivedApplication = {

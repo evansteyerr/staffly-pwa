@@ -59,6 +59,11 @@ export default async function Page({ searchParams }: PageProps<"/etablissement">
                 </span>
               </div>
               <p className="text-[15px] text-muted">{period(job)}, {pay(job)}</p>
+              {job.toCheck > 0 && (
+                <p className="mt-1 font-bold">
+                  {job.toCheck === 1 ? "1 service à valider" : `${job.toCheck} services à valider`} <span className="ml-0.5 inline-block size-2.5 rounded-full bg-rouge" />
+                </p>
+              )}
               {job.status !== "brouillon" && (
                 <p className="mt-1">
                   {people(job)}{job.unseen > 0 && (

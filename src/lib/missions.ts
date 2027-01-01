@@ -27,9 +27,18 @@ export function clock(date: string) {
 export const duration = (minutes: number) =>
   minutes < 60 ? `${minutes}\u00a0min` : `${Math.floor(minutes / 60)}\u00a0h\u00a0${String(minutes % 60).padStart(2, "0")}`;
 /** Minutes de travail, pause déduite. Null tant que le départ manque. */
-export const worked = ({ startedAt, endedAt, breakMinutes }: Clocking) =>
+export const worked = ({ startedAt, endedAt, breakMinutes }: Pick<Clocking, "startedAt" | "endedAt" | "breakMinutes">) =>
   endedAt ? Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000) - breakMinutes : null;
-export const totalWorked = (clockings: Clocking[]) => clockings.reduce((total, item) => total + (worked(item) ?? 0), 0);
+export const totalWorked = (clockings: Clocking[]) => clockings.reduce((total, item) => total + (worked(agreed(item)) ?? 0), 0);
+/** Les heures qui comptent : la correction seulement si l'extra l'a acceptée. */
+export const agreed = (item: Clocking) => (item.validatedAt && item.proposal) || item;
+/** « 17:58 », pour un champ heure. */
+export const timeValue = (date: string) =>
+  new Date(date).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+/** Pauses proposées, avec celle de l'offre et celle déjà notée. */
+export const breakChoices = (...more: (number | null)[]) =>
+  [...new Set([0, 15, 30, 45, 60, ...more.filter((item) => item !== null)])].sort((a, b) => a - b)
+    .map((minutes) => [String(minutes), minutes === 0 ? "Aucune" : minutes === 60 ? "1 h" : `${minutes} min`] as const);
 
 /** Pause prévue, déduite de l'offre. Null si on ne peut pas la calculer sans deviner. */
 export function plannedBreak(job: Pick<Job, "schedule" | "serviceHours">) {
@@ -56,13 +65,18 @@ export function progress({ job, cancelledAt, clockings }: Pick<Mission, "job" | 
   const missing: string[] = [];
   for (let date = job.startsOn; !cancelledAt && date <= last && date <= current; date = nextDay(date)) {
     const late = Date.parse(current) - Date.parse(date) > 14 * 24 * HOUR;
-    if (!late && !(open?.day === date) && (on(date).some((item) => !item.endedAt) || on(date).length < (date === current ? 1 : most))) missing.push(date);
+    if (!late && !(open?.day === date) && (on(date).some((item) => !item.endedAt && !item.proposal) || on(date).length < (date === current ? 1 : most))) missing.push(date);
   }
+  // Jours où l'établissement peut signaler une absence : service commencé, rien de pointé.
+  const start = job.schedule ? readRanges(job.schedule)?.[0]?.start : undefined;
+  const [hour, minute] = timeValue(new Date(now).toISOString()).split(":").map(Number);
+  const absences = missing.filter((date) => on(date).length === 0
+    && (date < current || (start !== undefined && hour * 60 + minute >= start)));
   const latest = clockings.at(-1);
   return {
-    open, canStart, missing, over: current > last,
-    canUndo: !cancelledAt && !!latest && !latest.manual && now - Date.parse(latest.startedAt) < 10 * 60_000,
-    canCancel: !cancelledAt && current <= last && clockings.every((item) => item.endedAt)
+    open, canStart, missing, absences, over: current > last,
+    canUndo: !cancelledAt && !!latest && !latest.manual && !latest.validatedAt && !latest.proposal && now - Date.parse(latest.startedAt) < 10 * 60_000,
+    canCancel: !cancelledAt && current <= last && !open
       && !(current === last && on(current).length > 0),
   };
 }

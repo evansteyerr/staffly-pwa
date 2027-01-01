@@ -172,6 +172,12 @@ createServer(async (request, response) => {
       await db.query("insert into public.admins select id from auth.users where email = $1", [url.searchParams.get("email")]);
       return send(200, {});
     }
+    if (url.pathname === "/test/decaler") {
+      // Change le jour de la dernière offre publiée, sans attendre demain.
+      await db.query(`update public.jobs set starts_on = starts_on + $1::int, ends_on = ends_on + $1::int
+        where id = (select id from public.jobs order by created_at desc limit 1)`, [Number(url.searchParams.get("jours"))]);
+      return send(200, {});
+    }
     if (url.pathname === "/test/photos") return send(200, [...photos.keys()]);
     if (url.pathname === "/test/panne") {
       emailsDown = url.searchParams.get("active") === "1";
