@@ -107,6 +107,7 @@ export type Context = {
     experience: keyof typeof EXPERIENCES;
     about: string | null;
     phone: string | null;
+    postcode: string | null;
     skills: string[];
   } | null;
 };

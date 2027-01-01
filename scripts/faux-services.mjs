@@ -138,8 +138,10 @@ createServer(async (request, response) => {
     }
     if (url.pathname === "/geocodage/search") {
       const query = url.searchParams.get("q").toLowerCase();
-      const places = [["lille", 3.06, 50.63, "Lille"], ["lyon", 4.83, 45.76, "Lyon"]];
-      const found = places.find(([name]) => query.includes(name));
+      const postcode = url.searchParams.get("postcode");
+      const places = [["lille", 3.06, 50.63, "Lille", "59"], ["lyon", 4.83, 45.76, "Lyon", "69"]];
+      const found = places.find(([name, , , , department]) =>
+        (query.includes(name) || query === postcode) && (!postcode || postcode.startsWith(department)));
       return send(200, { features: found ? [{ geometry: { coordinates: [found[1], found[2]] }, properties: { score: 0.95, city: found[3] } }] : [] });
     }
     if (url.pathname === "/v3/smtp/email" && request.method === "POST") {

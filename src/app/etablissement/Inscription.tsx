@@ -16,6 +16,7 @@ export function Inscription() {
       <TextField {...text("name")} label="Nom de l’établissement" autoComplete="organization" required maxLength={120} />
       <TextField {...text("siret")} label="SIRET" inputMode="numeric" required maxLength={20} hint="14 chiffres, sur votre Kbis ou vos factures." />
       <TextField {...text("address")} label="Adresse" autoComplete="street-address" required maxLength={200} hint="Montrée seulement aux candidats qui postulent." />
+      <TextField {...text("postcode")} label="Code postal" inputMode="numeric" autoComplete="postal-code" required maxLength={6} />
       <TextField {...text("city")} label="Ville" autoComplete="address-level2" required maxLength={80} />
       <TextField {...text("district")} label="Quartier (facultatif)" maxLength={80} hint="Montré à tous. Exemple : gare, centre-ville." />
       <TextField {...text("phone")} type="tel" label="Téléphone" autoComplete="tel" required maxLength={20} hint="Montré seulement aux candidats qui postulent." />

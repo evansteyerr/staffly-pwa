@@ -50,7 +50,7 @@ export function Recherche({ path, params, title }: {
           <datalist id="metiers">{METIERS.map(({ id, name }) => <option key={id} value={name} />)}</datalist>
           <span className="h-7 w-px flex-none bg-line" />
           <label htmlFor="lieu" className="sr-only">Lieu</label>
-          <input key={`l${lieu}${filters.autour}`} id="lieu" name="lieu" defaultValue={lieu} placeholder={filters.autour ? "Autour de moi" : "Ville"} maxLength={80} autoComplete="off" className={input} />
+          <input key={`l${lieu}${filters.autour}`} id="lieu" name="lieu" defaultValue={lieu} placeholder={filters.autour ? "Autour de moi" : "Ville ou code postal"} maxLength={80} autoComplete="off" className={input} />
           <button aria-label="Chercher" className="flex size-12 flex-none cursor-pointer items-center justify-center bg-jaune text-bleu focus-visible:-outline-offset-4 focus-visible:outline-bleu">
             <Icone name="chercher" className="size-5" />
           </button>

@@ -23,7 +23,7 @@ export default async function Page() {
         <>
           <h2>Compte, offres et candidatures</h2>
           <ul>
-            <li>Candidats : e-mail, prénom, ville, métiers, expérience, téléphone et présentation facultatifs. Jamais de pièce d’identité ni de numéro de sécurité sociale.</li>
+            <li>Candidats : e-mail, prénom, ville, code postal, métiers, expérience, téléphone et présentation facultatifs. Jamais de pièce d’identité ni de numéro de sécurité sociale.</li>
             <li>Un établissement voit un profil seulement après une candidature chez lui. Il voit le téléphone et l’e-mail seulement s’il contacte le candidat.</li>
             <li>Disponibilités : votre planning n’est montré à personne. Un établissement voit seulement si vous êtes libre le jour de l’extra auquel vous postulez. Les jours passés sont effacés chaque nuit.</li>
             <li>Alertes d’offres : envoyées seulement si vous les demandez, selon vos métiers, vos disponibilités et la distance depuis le centre de votre ville. Chaque e-mail d’alerte permet de les arrêter.</li>

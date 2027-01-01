@@ -42,7 +42,7 @@ export default async function Page() {
                 ["Ville officielle", item.officialCity],
                 ["Activité", item.activityCode && `${item.activityCode}${inTrade(item.activityCode) ? "" : ", hors hôtellerie et restauration"}`],
                 ["SIRET", item.siret],
-                ["Adresse déclarée", `${item.address}, ${item.city}`],
+                ["Adresse déclarée", item.address],
                 ["Téléphone déclaré", item.phone],
                 ["Inscrit le", moment(item.createdAt)],
               ] as const).filter(([, value]) => value).map(([name, value]) => (

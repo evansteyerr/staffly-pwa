@@ -32,7 +32,8 @@ async function connect(page: Page, email: string) {
 }
 async function createProfile(page: Page, name: string) {
   await page.getByLabel("Ton prénom").fill(name);
-  await page.getByLabel("Ta ville").fill("Lyon");
+  await page.getByLabel("Ton code postal").fill("69003");
+  await page.getByLabel("Ta ville").fill("lyon");
   await page.getByText("Serveur ou serveuse").click();
   await page.getByText("3 à 5 ans").click();
   await page.getByLabel(/Ton téléphone/).fill("06 00 00 00 00");
@@ -75,10 +76,15 @@ test("un établissement s'inscrit et prépare un brouillon", async () => {
   await marie.getByLabel("Nom de l’établissement").fill("Brasserie d’exemple");
   await marie.getByLabel("SIRET").fill("732 829 320 00075");
   await marie.getByLabel("Adresse").fill("1 rue du Marché");
-  await marie.getByLabel("Ville").fill("Lyon");
+  await marie.getByLabel("Code postal").fill("59000");
+  await marie.getByLabel("Ville").fill("lyon");
   await marie.getByLabel(/Quartier/).fill("Part-Dieu");
   await marie.getByLabel("Téléphone").fill("02 97 00 00 00");
   await marie.getByLabel("Votre prénom").fill("Marie");
+  await marie.getByRole("button", { name: "Inscrire mon établissement" }).click();
+  await expect(marie.getByText("Ce code postal n’est pas celui de cette ville")).toBeVisible();
+  await shot(marie, "code-postal");
+  await marie.getByLabel("Code postal").fill("69 003");
   await marie.getByRole("button", { name: "Inscrire mon établissement" }).click();
   await expect(marie.getByText("un chiffre est sans doute faux")).toBeVisible();
   await expect(marie.getByLabel("Nom de l’établissement")).toHaveValue("Brasserie d’exemple");

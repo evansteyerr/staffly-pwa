@@ -1,6 +1,6 @@
 import "server-only";
 import { CONTRATS, FAMILLES, METIERS } from "./metiers";
-import { locate } from "./lieu";
+import { locateSearch } from "./lieu";
 import { callAsUser } from "./session";
 import { today } from "./affichage";
 import type { Job } from "./types";
@@ -40,7 +40,7 @@ export async function search(query: Query) {
   const around = !text.lieu && one(query.autour).match(/^(-?\d{1,2}(?:\.\d{1,2})?),(-?\d{1,3}(?:\.\d{1,2})?)$/);
   const point = around
     ? { lat: Number(around[1]), lng: Number(around[2]) }
-    : text.lieu ? await locate(text.lieu, "municipality") : null;
+    : text.lieu ? await locateSearch(text.lieu) : null;
   const skills = text.metier ? matchSkills(text.metier) : null;
 
   const jobs = (

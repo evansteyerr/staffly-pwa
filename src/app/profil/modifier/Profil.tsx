@@ -13,12 +13,13 @@ export function Profil({ context, suite }: { context: Context | null; suite: str
   const errors = state.errors ?? {};
   // Ce qui vient d'être saisi passe avant ce qui est en base.
   const values: Record<string, string | string[] | undefined> =
-    state.values ?? { ...context?.candidate, firstName: context?.firstName, phone: context?.candidate?.phone ?? "", about: context?.candidate?.about ?? "" };
+    state.values ?? { ...context?.candidate, firstName: context?.firstName, phone: context?.candidate?.phone ?? "", postcode: context?.candidate?.postcode ?? "", about: context?.candidate?.about ?? "" };
   const text = (name: string) => ({ name, defaultValue: values[name] as string | undefined, error: errors[name] });
   return (
     <form ref={form} action={action} noValidate className="flex flex-col gap-5">
       <input type="hidden" name="suite" value={suite ?? ""} />
       <TextField {...text("firstName")} label="Ton prénom" autoComplete="given-name" required maxLength={60} />
+      <TextField {...text("postcode")} label="Ton code postal" inputMode="numeric" autoComplete="postal-code" required maxLength={6} />
       <TextField {...text("city")} label="Ta ville" autoComplete="address-level2" required maxLength={80} />
       <Choices
         name="skills" type="checkbox" legend="Tes métiers"

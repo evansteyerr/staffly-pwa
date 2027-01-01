@@ -234,6 +234,23 @@ describe("candidatures et vie privée", () => {
     await expect(move(marie.user, application, "retenue")).rejects.toThrow("STATUT_INTERDIT");
   });
 
+  it("le code postal complète l'adresse, et reste privé comme elle", async () => {
+    const save = "select public.save_candidate('Sophie', 'Lyon', '3-5', array['serveur'], true, null, null, $1)";
+    await expect(as(sophie, save, ["6900"])).rejects.toThrow("postcode");
+    await as(sophie, save, ["69003"]);
+    expect(await value(sophie, "public.my_context()")).toMatchObject({ candidate: { postcode: "69003" } });
+    expect(await value(sophie, "public.export_my_data()")).toMatchObject({ coordonnees: { postcode: "69003" } });
+    expect(await count(yanis, "candidate_private where postcode = '69003'")).toBe(0);
+    expect(await count(marie.user, "candidate_private where postcode = '69003'")).toBe(0);
+
+    await db.query("update public.site_private set postcode = '69001'");
+    const application = await apply(sophie, await job(marie.user));
+    const address = async () => (await value<{ address: string | null }[]>(sophie, "public.my_applications()"))[0].address;
+    expect(await address()).toBe("1 rue du Marché, 69001 Lyon");
+    await move(marie.user, application, "refusee");
+    expect(await address()).toBeNull();
+  });
+
   it("une candidature retirée disparaît chez l'établissement", async () => {
     const application = await apply(sophie, await job(marie.user));
     await as(sophie, "select public.withdraw_application($1)", [application]);

@@ -8,7 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { loginEmail } from "@/lib/email-modeles";
 import { loginSchema, parseForm, profileSchema, safeNext, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { locate, officialCity } from "@/lib/lieu";
+import { findTown, type Point } from "@/lib/lieu";
 import { callAsUser, currentContext, currentUser, homeOf, RuleError, userClient } from "@/lib/session";
 
 const HOUR = 3600;
@@ -72,18 +72,23 @@ export async function saveProfile(_previous: FormState, data: FormData): Promise
   const form = parseForm(profileSchema, data, ["skills"]);
   if (!form.ok) return { status: "invalid", errors: form.errors, values: form.values };
   const profile = form.value;
+  const town = await findTown(profile.city, profile.postcode);
+  if (!town) {
+    return { status: "invalid", errors: { postcode: "Ce code postal n’est pas celui de cette ville. Vérifie les deux." }, values: form.values };
+  }
   const isNew = (await currentContext()) === null;
   try {
     await callAsUser("save_candidate", {
       p_first_name: profile.firstName,
-      p_city: await officialCity(profile.city),
+      p_city: town.city,
+      p_postcode: profile.postcode,
       p_experience: profile.experience,
       p_skills: profile.skills,
       p_adult: true,
       p_phone: profile.phone,
       p_about: profile.about,
     });
-    await savePosition(profile.city);
+    await savePosition(town.place);
   } catch (error) {
     if (!(error instanceof RuleError)) console.error("Profil non enregistré :", error);
     const message =
@@ -97,12 +102,12 @@ export async function saveProfile(_previous: FormState, data: FormData): Promise
 }
 
 /** Centre de la ville, pour trier les alertes par distance. Sans elle, on compare les noms de ville. */
-async function savePosition(city: string) {
+async function savePosition(point: Point | null) {
   const config = getProduct();
   const user = await currentUser();
   if (!config || !user) return;
   try {
-    await openDatabase(config).setCandidatePosition(user, await locate(city, "municipality"));
+    await openDatabase(config).setCandidatePosition(user, point);
   } catch (error) {
     console.error("Position non enregistrée :", error);
   }

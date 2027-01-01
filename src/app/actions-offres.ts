@@ -10,7 +10,7 @@ import { findDiscrimination } from "@/lib/discrimination";
 import { confirmedEmail, newApplicationEmail, newMessageEmail, reviewEmail, toReviewEmail } from "@/lib/email-modeles";
 import { establishmentSchema, jobSchema, parseForm, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { locateAddress, officialCity } from "@/lib/lieu";
+import { findTown, locateAddress } from "@/lib/lieu";
 import { notify, notifyCandidates, sendAlerts } from "@/lib/notifier";
 import { callAsUser, currentContext, currentUser, RuleError } from "@/lib/session";
 import { checkSiret } from "@/lib/siret";
@@ -179,6 +179,10 @@ export async function createEstablishment(_previous: FormState, data: FormData):
   const config = getProduct();
   const user = await currentUser();
   if (!config || !user) return { status: "failed", message: "Votre session a expiré. Reconnectez-vous.", values: form.values };
+  const town = await findTown(input.city, input.postcode);
+  if (!town) {
+    return { status: "invalid", errors: { postcode: "Ce code postal n’est pas celui de cette ville. Vérifiez les deux, sans CEDEX." }, values: form.values };
+  }
   let id: string;
   try {
     const database = openDatabase(config);
@@ -186,7 +190,7 @@ export async function createEstablishment(_previous: FormState, data: FormData):
       return { status: "failed", message: "Trop d’essais. Réessayez dans une heure.", values: form.values };
     }
     id = await callAsUser<string>("create_establishment", {
-      p_first_name: input.firstName, p_name: input.name, p_siret: input.siret, p_city: await officialCity(input.city),
+      p_first_name: input.firstName, p_name: input.name, p_siret: input.siret, p_city: town.city, p_postcode: input.postcode,
       p_address: input.address, p_phone: input.phone, p_cuisine: input.cuisine, p_district: input.district,
     });
   } catch (error) {
@@ -199,7 +203,7 @@ export async function createEstablishment(_previous: FormState, data: FormData):
   await notify(async ({ legal, database }) => {
     const [check, point] = await Promise.all([
       checkSiret(input.siret),
-      locateAddress(input.address, input.city),
+      locateAddress(input.address, town.place),
     ]);
     await database.saveEstablishmentCheck(id, check);
     if (point) await database.setSitePosition(id, point);

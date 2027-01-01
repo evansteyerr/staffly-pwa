@@ -15,6 +15,8 @@ const skillId = (message: string) =>
 const text = (min: number, max: number, message: string) => z.string().trim().min(min, message).max(max, message);
 const optional = (max: number) =>
   z.string().trim().max(max, `${max} caractères au maximum.`).transform((value) => value || null);
+const postcode = (message: string) =>
+  z.string().transform((value) => value.replace(/\s/g, "")).pipe(z.string().regex(/^[0-9]{5}$/, message));
 const checkbox = z.string().optional().transform((value) => value === "on");
 const phone = (message: string) =>
   z.string().transform((value) => value.replace(/[\s.()-]/g, "")).pipe(z.string().regex(/^\+?[0-9]{9,15}$/, message));
@@ -31,6 +33,7 @@ export const loginSchema = z.object({
 export const profileSchema = z.object({
   firstName: text(1, 60, "Écris ton prénom.").transform(firstNameCase),
   city: text(2, 80, "Écris le nom de ta ville."),
+  postcode: postcode("Un code postal compte 5 chiffres."),
   skills: z.array(skillId("Choisis un métier de la liste.")).min(1, "Choisis au moins un métier."),
   experience: z.enum(keys(EXPERIENCES), "Choisis ton expérience."),
   phone: z.union([z.literal("").transform(() => null), phone("Vérifie ton numéro. Exemple : 06 12 34 56 78.")]),
@@ -45,6 +48,7 @@ export const establishmentSchema = z.object({
     .pipe(z.string().regex(/^[0-9]{14}$/, "Un SIRET compte 14 chiffres. Il figure sur votre Kbis ou vos factures.")),
   address: text(5, 200, "Écrivez l’adresse de l’établissement."),
   city: text(2, 80, "Écrivez le nom de votre ville."),
+  postcode: postcode("Un code postal compte 5 chiffres."),
   district: optional(80),
   phone: phone("Vérifiez le numéro. Exemple : 02 97 00 00 00."),
   cuisine: optional(80),
