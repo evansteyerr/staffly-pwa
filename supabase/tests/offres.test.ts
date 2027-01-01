@@ -10,6 +10,7 @@ beforeAll(async () => {
 const TABLES = [
   "profiles", "admins", "candidates", "candidate_private", "candidate_skills", "establishments",
   "establishment_checks", "members", "sites", "site_private", "jobs", "applications", "audit_log",
+  "favorites", "messages",
 ];
 
 /** Exécute une requête comme le ferait Supabase pour cette personne (null = visiteur). */
@@ -34,13 +35,13 @@ async function account(email: string) {
 }
 const candidate = async (email: string, name: string) => {
   const id = await account(email);
-  await as(id, "select public.save_candidate($1, 'Vannes', '3-5', array['serveur'], true, '0600000000')", [name]);
+  await as(id, "select public.save_candidate($1, 'Lyon', '3-5', array['serveur'], true, '0600000000')", [name]);
   return id;
 };
 const establishment = async (email: string, name: string, siret: string) => {
   const user = await account(email);
   const id = await value<string>(user,
-    "public.create_establishment('Marie', $1, $2, 'Vannes', '1 rue du Port', '0297000000')", [name, siret]);
+    "public.create_establishment('Marie', $1, $2, 'Lyon', '1 rue du Marché', '0297000000')", [name, siret]);
   return { user, id };
 };
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -90,7 +91,7 @@ describe("droits généraux", () => {
        and not has_function_privilege('authenticated', oid, 'execute') order by proname`);
     expect(rows.map((row) => row.proname)).toEqual([
       "application_mail", "confirm_preregistration", "delete_preregistration", "establishment_mail",
-      "hit_rate_limit", "preregister", "purge_expired", "save_establishment_check",
+      "hit_rate_limit", "preregister", "purge_expired", "save_establishment_check", "set_site_position",
     ]);
     for (const call of ["private.ensure_profile('candidat', 'X')", "private.log('x', null)"]) {
       await expect(as(sophie, `select ${call}`)).rejects.toThrow(/permission denied/);
@@ -120,7 +121,7 @@ describe("droits généraux", () => {
     await expect(as(sophie, "insert into public.admins values ($1)", [sophie])).rejects.toThrow(/permission/);
     await expect(as(sophie, "select public.review_establishment($1, true)", [rival.id])).rejects.toThrow("INTERDIT");
     await expect(
-      as(marie.user, "select public.save_candidate('M', 'Vannes', '1-2', array['serveur'], true)"),
+      as(marie.user, "select public.save_candidate('M', 'Lyon', '1-2', array['serveur'], true)"),
     ).rejects.toThrow("AUTRE_ROLE");
     expect(await value(marie.user, "public.establishments_to_review()")).toEqual([]);
     expect(await value<unknown[]>(admin, "public.establishments_to_review()")).toHaveLength(1);
@@ -167,8 +168,8 @@ describe("offres", () => {
   it("refuse une date passée, et cache une offre expirée", async () => {
     await expect(job(marie.user, { day: -2 })).rejects.toThrow("DATE_PASSEE");
     const target = await job(marie.user);
-    expect(await value<unknown[]>(null, "public.search_jobs('vannes', 'salle', 'extra')")).toHaveLength(1);
-    expect(await value(null, "public.search_jobs('Lorient')")).toEqual([]);
+    expect(await value<unknown[]>(null, "public.search_jobs('lyon', p_family => 'salle', p_contract => 'extra')")).toHaveLength(1);
+    expect(await value(null, "public.search_jobs('Lille')")).toEqual([]);
     await db.exec("update public.jobs set expires_at = now() - interval '1 minute'");
     expect(await value(null, "public.search_jobs()")).toEqual([]);
     await expect(apply(sophie, target)).rejects.toThrow("OFFRE_FERMEE");
@@ -250,12 +251,68 @@ describe("candidatures et vie privée", () => {
   });
 });
 
+describe("messages, favoris, photo et distance", () => {
+  const send = (user: string, application: string, body = "Bonjour") =>
+    value<boolean>(user, "public.send_message($1, $2)", [application, body]);
+
+  it("on n'écrit qu'une fois le contact pris, et seulement dans sa conversation", async () => {
+    const application = await apply(sophie, await job(marie.user));
+    await expect(send(sophie, application)).rejects.toThrow("CONVERSATION_FERMEE");
+    await move(marie.user, application, "contactee");
+    expect(await send(marie.user, application)).toBe(true);
+    // Un seul e-mail tant que la personne n'a pas lu.
+    expect(await send(marie.user, application)).toBe(false);
+    for (const stranger of [yanis, rival.user]) {
+      await expect(send(stranger, application)).rejects.toThrow("INTERDIT");
+      expect(await count(stranger, "messages")).toBe(0);
+      expect(await value(stranger, "public.get_conversation($1)", [application])).toBeNull();
+      expect(await value(stranger, "public.my_conversations()")).toEqual([]);
+      await as(stranger, "select public.read_messages($1)", [application]);
+    }
+    const unread = async (user: string) => (await value<{ unread: number }>(user, "public.my_context()")).unread;
+    expect(await unread(sophie)).toBe(2);
+    expect(await unread(marie.user)).toBe(0);
+    await as(sophie, "select public.read_messages($1)", [application]);
+    expect(await unread(sophie)).toBe(0);
+    expect(await send(sophie, application, "Merci")).toBe(true);
+    await move(marie.user, application, "refusee");
+    await expect(send(sophie, application)).rejects.toThrow("CONVERSATION_FERMEE");
+  });
+
+  it("les favoris sont personnels", async () => {
+    const target = await job(marie.user);
+    await as(sophie, "select public.set_favorite($1, true)", [target]);
+    expect(await value<unknown[]>(sophie, "public.my_favorites()")).toHaveLength(1);
+    expect(await value(yanis, "public.my_favorites()")).toEqual([]);
+    await as(sophie, "select public.set_favorite($1, false)", [target]);
+    expect(await value(sophie, "public.my_favorites()")).toEqual([]);
+  });
+
+  it("on ne peut pas désigner la photo d'un autre établissement", async () => {
+    const file = "11111111-1111-4111-8111-111111111111.jpg";
+    await as(marie.user, "select public.set_photo($1)", [`${marie.id}/${file}`]);
+    await expect(as(marie.user, "select public.set_photo($1)", [`${rival.id}/${file}`])).rejects.toThrow(/check/);
+    await expect(as(sophie, "select public.set_photo($1)", [`${marie.id}/${file}`])).rejects.toThrow("INTERDIT");
+  });
+
+  it("cherche dans un rayon, avec une position arrondie", async () => {
+    await job(marie.user);
+    await db.query("select public.set_site_position($1, 47.654321, -2.759876)", [marie.id]);
+    const search = (lat: number, lng: number) =>
+      value<{ lat: number; lng: number; distance: number }[]>(null, "public.search_jobs(p_lat => $1, p_lng => $2)", [lat, lng]);
+    const [found] = await search(47.655, -2.76);
+    expect(found).toMatchObject({ lat: 47.655, lng: -2.76, distance: 0 });
+    expect((await search(47.747, -2.76))[0].distance).toBeCloseTo(10.2, 1); // 0,092 degré de latitude
+    expect(await search(48.8566, 2.3522)).toEqual([]);
+  });
+});
+
 describe("RGPD", () => {
   it("l'export ne contient que ses propres données", async () => {
     await apply(sophie, await job(marie.user));
     const text = JSON.stringify(await value(sophie, "public.export_my_data()"));
     expect(text).toContain("sophie@exemple.fr");
-    expect(text).not.toMatch(/yanis|marie@|1 rue du Port/);
+    expect(text).not.toMatch(/yanis|marie@|1 rue du Marché/);
     expect(JSON.stringify(await value(marie.user, "public.export_my_data()"))).not.toMatch(/Sophie|sophie/);
   });
 
@@ -269,4 +326,44 @@ describe("RGPD", () => {
     expect(left.rows).toEqual([{ name: "Le Rival" }]);
     expect(await count(yanis, "profiles")).toBe(1);
   });
+});
+
+const withOptions = (user: string, day: number, urgent: boolean) =>
+  value<string>(user, `public.save_job(p_skill => 'serveur', p_contract => 'extra', p_starts_on => $1, p_schedule => null,
+    p_pay_amount => 13.5, p_pay_unit => 'heure', p_contact_name => 'Marie', p_publish => true,
+    p_shift => 'soir', p_service_hours => 5.5, p_urgent => $2)`, [inDays(day), urgent]);
+
+it("une offre urgente passe devant, mais seulement si elle commence sous 48 h", async () => {
+  const sooner = await withOptions(marie.user, 0, false);
+  const late = await withOptions(marie.user, 10, true);
+  const urgent = await withOptions(marie.user, 1, true);
+  const found = await value<{ id: string; urgent: boolean; serviceHours: number }[]>(null, "public.search_jobs()");
+  expect(found.map(({ id, urgent: flag }) => [id, flag])).toEqual([[urgent, true], [sooner, false], [late, false]]);
+  expect(found[0].serviceHours).toBe(5.5);
+  // Le début passé, elle n'est plus urgente.
+  await db.query("update public.jobs set starts_on = starts_on - 5, expires_at = now() + interval '1 day' where id = $1", [urgent]);
+  expect(await value<{ urgent: boolean }>(null, "public.get_public_job($1)", [urgent])).toMatchObject({ urgent: false });
+  // « Autre » sans précision ne dit rien au candidat.
+  await expect(value(marie.user, `public.save_job(p_skill => 'serveur', p_contract => 'extra', p_starts_on => $1,
+    p_schedule => ' ', p_pay_amount => 13.5, p_pay_unit => 'heure', p_contact_name => 'Marie', p_publish => true,
+    p_shift => 'autre')`, [inDays(1)])).rejects.toThrow("horaires_connus");
+});
+
+it("le délai de réponse attend 5 vraies candidatures et compte celles ignorées", async () => {
+  const id = await job(marie.user);
+  const delay = async () => (await value<{ replyHours: number | null }>(null, "public.get_public_job($1)", [id])).replyHours;
+  const received = async (name: string, answer: string | null, sent = "1 day") => {
+    const person = await candidate(`${name}@exemple.fr`, name);
+    await db.query(`insert into public.applications (job_id, candidate_id, sent_at, answered_at)
+      values ($1, $2, now() - $3::interval, now() - $3::interval + $4::interval)`, [id, person, sent, answer]);
+  };
+  for (const [index, hours] of [1, 2, 3, 40].entries()) await received(`c${index}`, `${hours} hours`);
+  expect(await delay()).toBeNull();
+  await received("attente", null); // encore récente : ne compte pas
+  expect(await delay()).toBeNull();
+  await received("c5", "4 hours");
+  expect(await delay()).toBe(3);
+  // Six personnes ignorées depuis 8 jours : plus aucun délai à afficher.
+  for (let index = 0; index < 6; index++) await received(`oubli${index}`, null, "8 days");
+  expect(await delay()).toBeNull();
 });
