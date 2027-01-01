@@ -186,6 +186,7 @@ Décisions prises (à revoir si elles ne conviennent pas) :
 - Brevo gratuit s'arrête à 300 e-mails par jour, connexions comprises : passer à une offre payante avant d'avoir beaucoup d'alertes.
 - On ne peut bloquer qu'un établissement qui a une offre sur le site. Bloquer à l'avance par nom ou SIRET reste à faire.
 - L'établissement ne peut pas chercher dans les profils : il reçoit des candidatures ou invite son vivier.
+- Essais réels reportés, à faire avant le lancement : code postal, urgence jusqu'à la confirmation de venue, photo, carte et « Autour de moi », notifications, résumé du matin.
 
 **Phase 3** : admin complet, missions, pointage, évaluations, litiges.
 **Phase 4** : paiements, référencement, statistiques par ville.
