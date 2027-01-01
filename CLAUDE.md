@@ -24,6 +24,8 @@ Si une demande est une mauvaise idée, le dire et proposer mieux.
 
 ## Méthode de travail (SPEC partie 14)
 
+Ce dépôt est public : n’y mettre ni clé, ni donnée personnelle, ni stratégie, ni prix envisagés.
+
 1. Avant de coder : poser les questions, puis proposer plan, schéma de base et maquettes. Attendre l'accord.
 2. Phase 0 : projet, comptes, déploiement d'une page de pré-inscription.
 3. Phase 1 : publier une offre, la voir, postuler, recevoir la candidature, e-mails.

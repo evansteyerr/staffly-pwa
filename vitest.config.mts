@@ -1,16 +1,12 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      "@": path.resolve(dirname, "./src"),
-    },
-  },
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     environment: "node",
+    include: ["tests/**/*.test.ts", "supabase/tests/**/*.test.ts"],
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

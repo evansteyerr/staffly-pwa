@@ -1,6 +1,7 @@
 # Staffly : plan, schéma et décisions
 
-État au 1er janvier 2027 : **proposition, en attente d'accord. Aucun code Staffly n'est écrit.**
+État au 1er janvier 2027 : **phase 0 codée et testée en local, pas encore en ligne.**
+Voir aussi la [mise en ligne](MISE-EN-LIGNE.md). La stratégie et les prix restent hors du dépôt, qui est public.
 
 ## 1. Décisions à prendre
 
@@ -8,7 +9,7 @@ Chaque ligne a une recommandation. Elle ne s'applique qu'après accord.
 
 | N° | Question | Recommandation | Bloque |
 |---|---|---|---|
-| 1 | Où vit le projet ? Ce dépôt contient le jeu « Cage Legacy », il est public, et `staffly-pwa.vercel.app` y est rattaché. | Nouveau dépôt privé `staffly`. Le jeu reste intact ici. | Phase 0 |
+| 1 | Où vit le projet ? | **Décidé** : dans ce dépôt, Staffly remplace le jeu. Le dépôt est public : aucune clé ni donnée personnelle dans le code. | Réglé |
 | 2 | Qui édite le site (nom légal, adresse, statut) ? Les mentions légales l'exigent. | Dire si une société ou micro-entreprise existe. | Mise en ligne phase 0 |
 | 3 | Nom de domaine ? Nécessaire pour envoyer des e-mails fiables. | Vérifier la disponibilité de « staffly » (domaine et marque INPI) avant d'imprimer des affiches. | Mise en ligne phase 0 |
 | 4 | Quel service d'e-mails ? | Brevo, entreprise française. | Phase 0 |
@@ -39,7 +40,7 @@ Chaque ligne a une recommandation. Elle ne s'applique qu'après accord.
 | E-mails | Brevo | Liens de connexion et alertes. |
 | Vérification SIRET | API Sirene (INSEE) | Gratuite, avec clé, limitée à 30 requêtes par minute. |
 | Hébergement | Vercel | Mise en ligne à chaque changement. Choisir une région de calcul européenne. |
-| Tests | Vitest, Playwright, pgTAP | Règles métier, parcours sur téléphone, règles RLS. |
+| Tests | Vitest, Playwright, PGlite | Règles métier, parcours sur téléphone, règles RLS. |
 
 Vercel et Supabase sont des sociétés américaines : même hébergées en Europe, les données
 supposent un contrat de sous-traitance (DPA) et un avis du juriste.
@@ -58,7 +59,10 @@ Les tables marquées + s'ajoutent à la liste de la spec.
 ### Phase 0
 | Table | Colonnes principales | Qui peut lire |
 |---|---|---|
-| + `preregistrations` | email, rôle, métier, ville, source (QR code), consentement daté, confirmé le, jeton de désinscription | Admin |
+| + `preregistrations` | email, rôle, métier ou nom de l'établissement, ville, source (QR code), consentement daté et sa version, confirmé le | Serveur seulement |
+| + `rate_limits` | empreinte, fenêtre de temps, nombre d'essais | Serveur seulement |
+
+Les liens des e-mails sont signés : aucun jeton n'est stocké.
 
 ### Phase 1
 | Table | Colonnes principales | Qui peut lire |
@@ -123,6 +127,14 @@ Proposition : un seul jeu de statuts, « nouveau » étant l'affichage de « env
 4. Mentions légales et confidentialité, affiches avec QR code.
 
 Fini quand : une inscription faite depuis un vrai téléphone arrive en base, est confirmée par e-mail et peut être supprimée.
+
+**Ce qui manque encore à la phase 0**
+- Rien n'a été essayé avec les vrais Supabase, Brevo et Vercel, seulement avec des remplaçants locaux. La base de test est une vraie PostgreSQL, mais pas celle de Supabase.
+- Testé sur un téléphone Android simulé, pas sur un vrai téléphone ni sur Safari.
+- Les pages légales sont une base de travail, à faire relire par le juriste.
+- L'adresse de Vercel dans les mentions légales est à vérifier.
+- Pas de suivi des erreurs : elles sont seulement dans les journaux de Vercel.
+- L'e-mail d'annonce de l'ouverture et l'effacement 3 mois après restent à faire avant l'ouverture.
 
 **Phase 1 : le cœur**
 1. Connexion par lien magique, profils.
