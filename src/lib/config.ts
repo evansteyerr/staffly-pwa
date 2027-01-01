@@ -30,12 +30,19 @@ export function getLegal(): LegalConfig | null {
   return result.success ? result.data : null;
 }
 
+/** Version de test sur Vercel sans SITE_URL : on prend l'adresse de la branche. Jamais pour le site public. */
+function rawSiteUrl() {
+  const { SITE_URL, VERCEL_ENV, VERCEL_BRANCH_URL } = process.env;
+  if (SITE_URL) return SITE_URL;
+  return VERCEL_ENV === "preview" && VERCEL_BRANCH_URL ? `https://${VERCEL_BRANCH_URL}` : undefined;
+}
+
 /**
  * Null tant qu'il manque un réglage ou une information légale : le formulaire reste
  * alors fermé. On ne collecte aucune donnée sans pouvoir dire qui la collecte.
  */
 export function getConfig(): ServiceConfig | null {
-  const result = serviceSchema.safeParse(process.env);
+  const result = serviceSchema.safeParse({ ...process.env, SITE_URL: rawSiteUrl() });
   if (!result.success) {
     const names = result.error.issues.map((issue) => issue.path.join(".")).join(", ");
     console.warn(`Inscriptions fermées, réglages manquants ou invalides : ${names}`);
@@ -70,5 +77,5 @@ export const cookieOptions = (url: string) =>
   ({ path: "/", sameSite: "lax", httpOnly: true, secure: url.startsWith("https:") }) as const;
 
 export function siteUrl() {
-  return (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return (rawSiteUrl() ?? "http://localhost:3000").replace(/\/+$/, "");
 }

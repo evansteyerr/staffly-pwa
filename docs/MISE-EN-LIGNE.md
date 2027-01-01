@@ -25,7 +25,7 @@ elles vont uniquement dans Vercel. Les menus exacts des sites peuvent avoir chan
 1. Importe ce dépôt depuis vercel.com/new. Garde un seul projet relié : sinon chaque envoi publie plusieurs sites. La branche `main` donne le site public, les autres branches une adresse de test (*Preview*).
 2. Passe à une offre payante : l'offre Hobby interdit l'usage commercial.
 3. Dans **Environment Variables**, remplis toutes les lignes de `.env.example` : les valeurs de `staffly-prod` pour *Production*, celles de `staffly-test` pour *Preview*.
-4. Relie ton domaine, puis mets la même adresse, avec `https://`, dans `SITE_URL`.
+4. Relie ton domaine, puis mets la même adresse, avec `https://`, dans `SITE_URL`, pour *Production* seulement : en *Preview*, le site trouve son adresse tout seul.
 5. Le site public suit la branche `main` : Staffly n'y remplacera le jeu qu'après fusion.
 
 ## 5. Vérifier avec un vrai téléphone
