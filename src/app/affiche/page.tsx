@@ -1,44 +1,35 @@
 import type { Metadata } from "next";
 import { toDataURL } from "qrcode";
-import { Plateau } from "@/components/Plateau";
 import { siteUrl } from "@/lib/config";
-import { cleanSource } from "@/lib/preinscription";
 import { NOM } from "@/lib/marque";
+import { cleanSource } from "@/lib/preinscription";
 
 export const metadata: Metadata = { title: "Affiche à imprimer", robots: { index: false } };
 
-/** À imprimer en A4. Exemple : /affiche?pour=etablissement&source=affiche-port */
+/** À imprimer en A4. Exemple : /affiche?pour=etablissement&source=affiche-gare */
 export default async function Page({ searchParams }: PageProps<"/affiche">) {
   const query = await searchParams;
   const forEmployers = query.pour === "etablissement";
   const source = cleanSource(query.source) ?? "affiche";
   const path = forEmployers ? "/recruter" : "/";
-  const qr = await toDataURL(`${siteUrl()}${path}?source=${source}`, {
-    errorCorrectionLevel: "M",
-    margin: 2,
-    width: 900,
-    color: { dark: "#2a1230", light: "#ffffff" },
-  });
+  const qr = await toDataURL(`${siteUrl()}${path}?source=${source}`, { errorCorrectionLevel: "M", margin: 0, width: 900 });
   return (
-    <main className="mx-auto flex max-w-[210mm] flex-col bg-aubergine text-white [print-color-adjust:exact] print:h-[296mm]">
-      <div className="px-10 pt-10">
-        <p className="font-display text-4xl font-extrabold">{NOM}</p>
-        <h1 className="mt-10 text-5xl sm:text-6xl">
-          {forEmployers ? "Il vous manque quelqu’un ce soir ?" : "Un job en resto, près de chez toi."}
+    <main className="mx-auto flex max-w-[210mm] flex-col justify-between gap-12 p-8 sm:p-16 print:h-[296mm]">
+      <div>
+        <p className="text-3xl font-bold text-vert">{NOM}</p>
+        <h1 className="mt-12 text-5xl leading-tight sm:text-6xl">
+          {forEmployers ? "Il vous manque quelqu’un en salle ou en cuisine ?" : "Tu cherches un job en resto ou en hôtel ?"}
         </h1>
-        <p className="mt-5 text-2xl">
+        <p className="mt-6 text-2xl">
           {forEmployers
-            ? `${NOM} ouvre bientôt à Vannes, pour la restauration et l’hôtellerie.`
-            : "Le salaire toujours affiché. Gratuit pour les candidats. Bientôt à Vannes."}
+            ? "Publiez votre offre, recevez des candidats près de chez vous."
+            : "Le salaire est toujours affiché. C’est gratuit."}
         </p>
       </div>
-      <Plateau className="ml-auto w-2/3" />
-      <div className="mt-auto flex flex-wrap items-center gap-8 bg-beurre p-10 sm:flex-nowrap text-encre">
+      <div className="flex flex-wrap items-end gap-8">
         {/* eslint-disable-next-line @next/next/no-img-element -- image générée, rien à optimiser */}
-        <img src={qr} alt={`QR code vers ${siteUrl()}${path}`} className="w-52 rounded-xl" />
-        <p className="font-display text-3xl font-bold sm:text-4xl">
-          {forEmployers ? "Scannez pour être prévenu." : "Scanne pour être prévenu."}
-        </p>
+        <img src={qr} alt={`QR code vers ${siteUrl()}${path}`} className="w-60" />
+        <p className="text-2xl font-bold">{forEmployers ? "Scannez avec votre téléphone." : "Scanne avec ton téléphone."}</p>
       </div>
     </main>
   );

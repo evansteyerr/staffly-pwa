@@ -1,4 +1,4 @@
-import type { CONTRATS, EXPERIENCES } from "./metiers";
+import type { CONTRATS, EXPERIENCES, SERVICES } from "./metiers";
 
 /** Formes renvoyées par les fonctions SQL de la phase 1. */
 export type JobStatus = "brouillon" | "publiee" | "pourvue" | "expiree" | "retiree";
@@ -12,7 +12,11 @@ export type Job = {
   contract: keyof typeof CONTRATS;
   startsOn: string;
   endsOn: string | null;
-  schedule: string;
+  shift: keyof typeof SERVICES | null;
+  schedule: string | null;
+  /** Heures payées pour un service, pour un extra. */
+  serviceHours: number | null;
+  urgent: boolean;
   weeklyHours: number | null;
   payAmount: number;
   payUnit: "heure" | "mois";
@@ -29,8 +33,18 @@ export type Job = {
   cuisine: string | null;
   city: string;
   district: string | null;
+  photo: string | null;
+  lat: number | null;
+  lng: number | null;
+  favorite: boolean;
+  /** En km, seulement après une recherche autour d'un lieu. */
+  distance?: number | null;
 };
-export type JobDetail = Job & { open: boolean; mine: boolean; application: ApplicationStatus | null };
+export type JobDetail = Job & {
+  open: boolean; mine: boolean; application: ApplicationStatus | null;
+  /** Délai médian de réponse. Null s'il n'y a pas assez de candidatures pour le mesurer. */
+  replyHours: number | null;
+};
 export type MyJob = Job & { applications: number; unseen: number };
 export type FlaggedJob = Job & { terms: string[] };
 
@@ -60,7 +74,8 @@ export type Context = {
   firstName: string;
   suspended: boolean;
   admin: boolean;
-  establishment: { id: string; name: string; status: "en_attente" | "valide" | "refuse" } | null;
+  unread: number;
+  establishment: { id: string; name: string; status: "en_attente" | "valide" | "refuse"; photo: string | null } | null;
   candidate: {
     city: string;
     experience: keyof typeof EXPERIENCES;
@@ -81,4 +96,18 @@ export type EstablishmentToReview = {
   officialName: string | null;
   officialCity: string | null;
   activityCode: string | null;
+};
+export type Conversation = {
+  id: string;
+  status: ApplicationStatus;
+  job: Job | null;
+  firstName: string | null;
+  lastBody: string | null;
+  lastAt: string;
+  unread: number;
+};
+export type Thread = Pick<Conversation, "id" | "status" | "job" | "firstName"> & {
+  isCandidate: boolean;
+  phone: string | null;
+  messages: { id: number; body: string; sentAt: string; mine: boolean }[];
 };

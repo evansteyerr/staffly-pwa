@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { ServiceConfig } from "./config";
+import type { Point } from "./lieu";
 import type { SiretCheck } from "./siret";
 import type { ApplicationStatus } from "./types";
 import { CONSENT_VERSION, type Preinscription } from "./preinscription";
@@ -60,6 +61,17 @@ export function openDatabase(config: ServiceConfig) {
         p_official_city: check.officialCity,
         p_activity_code: check.activityCode,
       });
+    },
+    async setSitePosition(id: string, point: Point) {
+      await call("set_site_position", { p_establishment: id, p_lat: point.lat, p_lng: point.lng });
+    },
+    async savePhoto(path: string, file: Buffer) {
+      const { error } = await client.storage.from("photos").upload(path, file, { contentType: "image/jpeg" });
+      if (error) throw new Error(`Photo : ${error.message}`);
+    },
+    async removePhoto(path: string) {
+      const { error } = await client.storage.from("photos").remove([path]);
+      if (error) throw new Error(`Photo : ${error.message}`);
     },
     async applicationMail(id: string) {
       return (await call("application_mail", { p_application: id })) as {

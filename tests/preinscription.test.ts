@@ -9,16 +9,16 @@ const form = (values: Record<string, string>) => {
   return data;
 };
 const candidat = {
-  role: "candidat", email: " Yanis@Exemple.FR ", city: " Vannes ", trade: "salle", adult: "on", consent: "on",
+  role: "candidat", email: " Yanis@Exemple.FR ", city: " Lyon ", trade: "salle", adult: "on", consent: "on",
 };
 const etablissement = {
-  role: "etablissement", email: "marie@exemple.fr", city: "Vannes", establishmentName: "Chez Marie", consent: "on",
+  role: "etablissement", email: "marie@exemple.fr", city: "Lyon", establishmentName: "Chez Marie", consent: "on",
 };
 
 describe("validation", () => {
   it("accepte un candidat et nettoie ses réponses", () => {
     expect(parsePreinscription(form(candidat))).toMatchObject({
-      ok: true, value: { email: "yanis@exemple.fr", city: "Vannes" },
+      ok: true, value: { email: "yanis@exemple.fr", city: "Lyon" },
     });
   });
   it("accepte un établissement", () => {
@@ -40,7 +40,7 @@ describe("validation", () => {
     expect(parsePreinscription(form({ ...candidat, role: "admin" })).ok).toBe(false);
   });
   it("ignore une source inattendue", () => {
-    expect(cleanSource("affiche-port")).toBe("affiche-port");
+    expect(cleanSource("affiche-gare")).toBe("affiche-gare");
     expect(cleanSource("<script>")).toBeNull();
     expect(cleanSource(["a", "b"])).toBeNull();
   });

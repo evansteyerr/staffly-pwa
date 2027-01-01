@@ -24,14 +24,14 @@ export function ActionLien(props: {
 
   return (
     <main className="mx-auto max-w-lg px-5 py-12">
-      <Link href="/" className="font-display text-2xl font-extrabold text-primary">
+      <Link href="/" className="text-xl font-bold text-vert">
         {NOM}
       </Link>
       <div aria-live="polite">
-        <h1 className="mt-10 text-4xl">{message.title}</h1>
+        <h1 className="mt-8 text-2xl">{message.title}</h1>
         <p className="mt-4 text-lg">{message.text}</p>
         {state.status === "failed" && (
-          <p className="mt-4 rounded-xl bg-danger-soft p-4 font-medium text-danger">
+          <p className="mt-4 rounded-lg border border-danger p-4 text-danger">
             Un problème technique nous en empêche. Merci de réessayer dans une minute.
           </p>
         )}
@@ -42,7 +42,7 @@ export function ActionLien(props: {
         </Link>
       ) : (
         <form action={action} className="mt-8">
-          <button type="submit" disabled={pending} className="button bg-beurre text-encre">
+          <button type="submit" disabled={pending} className="button principal">
             {pending ? "Un instant…" : props.button}
           </button>
         </form>

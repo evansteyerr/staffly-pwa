@@ -34,7 +34,17 @@ elles vont uniquement dans Vercel. Les menus exacts des sites peuvent avoir chan
 - [ ] Le lien de suppression efface bien la ligne.
 - [ ] Les mentions légales affichent mes vraies informations.
 - [ ] La tâche `/api/cron/purge` apparaît dans Vercel.
-- [ ] J'imprime `/affiche?source=affiche-port` et le QR code s'ouvre.
+- [ ] J'imprime `/affiche?source=affiche-gare` et le QR code s'ouvre.
+
+## Ouvrir les offres (plus tard)
+
+Pas avant la relecture des textes par un juriste. En attendant, essaie tout sur `staffly-test`.
+
+1. Dans **SQL Editor**, exécute dans l'ordre les fichiers de `supabase/migrations/` qui suivent la pré-inscription. Le dossier de photos `photos` est créé par l'un d'eux.
+2. Dans Vercel, ajoute `SUPABASE_PUBLISHABLE_KEY` (la clé publique), puis `OFFRES_OUVERTES` avec la valeur `oui`. Enlever `oui` referme tout.
+3. Crée ton compte sur le site, puis deviens admin :
+   `insert into public.admins select id from auth.users where email = 'TON-E-MAIL';`
+4. Vérifie sur un vrai téléphone : lien de connexion, photo, carte, « Autour de moi », candidature, message.
 
 ## Suivre l'objectif
 

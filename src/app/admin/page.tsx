@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { closeJob, reviewEstablishment } from "@/app/actions-offres";
 import { BoutonAction } from "@/components/BoutonAction";
-import { Ecran } from "@/components/Entete";
+import { Ecran } from "@/components/Navigation";
 import { moment } from "@/lib/affichage";
 import { callAsUser, currentContext } from "@/lib/session";
 import type { EstablishmentToReview, FlaggedJob } from "@/lib/types";
@@ -27,13 +27,13 @@ export default async function Page() {
     callAsUser<(FlaggedJob | null)[]>("flagged_jobs").then((jobs) => jobs.filter((job) => job !== null)),
   ]);
   return (
-    <Ecran current="/admin" title="Admin">
-      <h2 className="text-2xl">Établissements à valider ({toReview.length})</h2>
+    <Ecran current="profil" title="Admin">
+      <h2 className="text-xl">Établissements à valider ({toReview.length})</h2>
       <ul className="mt-3 flex flex-col gap-4">
         {toReview.map((item) => (
-          <li key={item.id} className="rounded-2xl border border-line p-5">
-            <h3 className="font-display text-xl font-bold">{item.name}</h3>
-            <p className={`my-3 rounded-xl p-3 font-semibold ${item.result === "ouvert" ? "bg-soft" : "bg-danger-soft text-danger"}`}>
+          <li key={item.id} className="rounded-lg border border-line p-5">
+            <h3 className="text-xl font-bold">{item.name}</h3>
+            <p className={`my-3 rounded-lg p-3 font-semibold ${item.result === "ouvert" ? "bg-soft" : "border border-danger text-danger"}`}>
               {item.result ? CHECKS[item.result] : "Contrôle du SIRET pas encore fait"}
             </p>
             <dl className="divide-y divide-line">
@@ -62,13 +62,13 @@ export default async function Page() {
           </li>
         ))}
       </ul>
-      <h2 className="mt-10 text-2xl">Offres à relire ({flagged.length})</h2>
+      <h2 className="mt-8 text-xl">Offres à relire ({flagged.length})</h2>
       <ul className="mt-3 flex flex-col gap-4">
         {flagged.map((job) => (
-          <li key={job.id} className="rounded-2xl border border-line p-5">
-            <h3 className="font-display text-xl font-bold">{job.skill}, {job.establishment}</h3>
+          <li key={job.id} className="rounded-lg border border-line p-5">
+            <h3 className="text-xl font-bold">{job.skill}, {job.establishment}</h3>
             <p className="my-2">Mots repérés : {job.terms.map((term) => `« ${term} »`).join(", ")}</p>
-            <Link href={`/offres/${job.id}`} className="mb-2 inline-flex min-h-11 items-center text-primary underline">Lire l’offre</Link>
+            <Link href={`/offres/${job.id}`} className="mb-2 inline-flex min-h-11 items-center text-vert underline">Lire l’offre</Link>
             <BoutonAction run={closeJob.bind(null, job.id, "retiree")} label="Retirer l’offre" confirm="L’offre disparaît et les candidats en attente reçoivent un refus poli." />
           </li>
         ))}

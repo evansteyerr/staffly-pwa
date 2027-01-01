@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Ecran } from "@/components/Entete";
+import { Ecran } from "@/components/Navigation";
 import { currentContext, currentUser, homeOf } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Bienvenue", robots: { index: false } };
@@ -13,8 +13,8 @@ export default async function Page() {
   return (
     <Ecran title="Bienvenue" intro="Un compte sert soit à chercher, soit à recruter.">
       <div className="flex flex-col gap-3">
-        <Link href="/profil" className="button bg-beurre text-encre">Je cherche un job</Link>
-        <Link href="/etablissement" className="button border border-field">Je recrute</Link>
+        <Link href="/profil/modifier" className="button principal">Je cherche un job</Link>
+        <Link href="/etablissement" className="button secondaire">Je recrute</Link>
       </div>
     </Ecran>
   );

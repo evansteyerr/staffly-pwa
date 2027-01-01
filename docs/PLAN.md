@@ -146,7 +146,28 @@ Fini quand : une inscription faite depuis un vrai téléphone arrive en base, es
 
 Fini quand : le parcours complet (publier, postuler, retenir) passe sur téléphone et qu'un test prouve, pour chaque table, qu'un inconnu n'y lit rien d'interdit.
 
-**Phase 2** : disponibilités, carte, alertes, urgence, messagerie, vivier.
+**Avancé à la demande de l'utilisateur** : carte, messagerie, favoris, photo de l'établissement,
+offre urgente, « Republier », horaires en boutons, total estimé d'un extra, délai de réponse.
+
+Décisions prises :
+- Staffly est nationale (décision du 1er janvier 2027, l'emporte sur la spec) : aucune ville ni région dans les textes, le design ou le logo. La ville est celle que la personne choisit.
+- Design : fond blanc, un vert, une police (Public Sans), menu en bas sur téléphone. Pas de thème sombre.
+- Direction demandée ensuite, **pas encore appliquée** (3 écrans à valider d'abord) : « le coup de feu ». Bleu #14307A (en-têtes, navigation active), jaune #FFC82E (bouton principal, Urgent, étiquette prix), rouge #E4473A (alertes et non lus seulement), titres en Bricolage Grotesque, texte en Public Sans, une couleur par famille de métiers.
+- Urgent : début aujourd'hui, demain ou après-demain. L'offre passe devant, puis l'étiquette disparaît seule.
+- Total d'un extra : heures payées × salaire brut, arrondi à l'euro, hors congés payés.
+- Délai de réponse : médiane sur 6 mois, à partir de 5 candidatures. Une candidature ignorée plus de 7 jours compte contre l'établissement. Sinon, rien ne s'affiche. Un refus envoyé à la fermeture de l'offre compte comme une réponse.
+- Republier crée une nouvelle offre : l'ancienne et ses candidatures restent intactes.
+- Position des offres arrondie à environ 500 m ; adresse exacte après candidature.
+- Messages : ouverts quand l'établissement contacte le candidat, relus toutes les 10 secondes.
+
+**Ce qui manque encore à la phase 1**
+- Rien n'a été essayé avec le vrai Supabase (connexion, photos), ni sur un vrai téléphone, ni sur Safari.
+- CV, langues, date de naissance et certificats ne sont pas faits : postuler ne demande aucun CV.
+- Le minimum de la convention HCR n'est pas contrôlé, seulement le SMIC.
+- Pas de blocage ni de signalement dans les messages.
+- Textes légaux à relire par le juriste avant d'ouvrir.
+
+**Phase 2** : disponibilités, alertes, vivier.
 **Phase 3** : admin complet, missions, pointage, évaluations, litiges.
 **Phase 4** : paiements, référencement, statistiques par ville.
 

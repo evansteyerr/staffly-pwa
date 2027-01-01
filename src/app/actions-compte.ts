@@ -57,7 +57,7 @@ export async function enter(token: string, type: string, next: string | null): P
   const suite = safeNext(next);
   // Sans profil, on passe d'abord par la création, en gardant l'offre en tête.
   if (!context) {
-    redirect(suite?.startsWith("/offres/") ? `/profil?suite=${suite}` : suite === "/etablissement" ? suite : "/bienvenue");
+    redirect(suite?.startsWith("/offres/") ? `/profil/modifier?suite=${suite}` : suite === "/etablissement" ? suite : "/bienvenue");
   }
   redirect(suite ?? homeOf(context));
 }
@@ -98,7 +98,10 @@ export async function deleteAccount(_previous: FormState, data: FormData): Promi
   if (data.get("confirmation") !== "on") {
     return { status: "failed", message: "Il faut d’abord cocher la case de confirmation." };
   }
+  const config = getProduct();
+  const photo = (await currentContext())?.establishment?.photo;
   try {
+    if (photo && config) await openDatabase(config).removePhoto(photo);
     await callAsUser("delete_my_account");
   } catch (error) {
     console.error("Suppression de compte impossible :", error);
@@ -106,5 +109,5 @@ export async function deleteAccount(_previous: FormState, data: FormData): Promi
   }
   // Le compte n'existe plus : Supabase peut refuser la déconnexion, le cookie part quand même.
   await (await userClient()).auth.signOut({ scope: "local" });
-  redirect("/?compte=supprime");
+  redirect("/");
 }

@@ -1,22 +1,43 @@
 import type { Metadata } from "next";
-import { getLegal } from "@/lib/config";
+import { connection } from "next/server";
+import { getLegal, getProduct } from "@/lib/config";
 import { NOM } from "@/lib/marque";
 
 export const metadata: Metadata = { title: "Confidentialité" };
 
-export default function Page() {
+export default async function Page() {
+  await connection();
+  const open = getProduct() !== null;
   const legal = getLegal();
   return (
     <main className="legal">
       <h1>Confidentialité</h1>
-      <p>Cette page concerne la pré-inscription, seule partie de {NOM} ouverte aujourd’hui.</p>
+      {!open && <p>Cette page concerne la pré-inscription, seule partie de {NOM} ouverte aujourd’hui.</p>}
       <h2>Qui est responsable</h2>
       <p>
         {legal
           ? `${legal.LEGAL_NAME}, ${legal.LEGAL_ADDRESS}. Contact : ${legal.LEGAL_EMAIL}.`
           : "Site en préparation : aucune inscription n’est possible pour le moment."}
       </p>
-      <h2>Ce qui est demandé, et pourquoi</h2>
+      {open && (
+        <>
+          <h2>Compte, offres et candidatures</h2>
+          <ul>
+            <li>Candidats : e-mail, prénom, ville, métiers, expérience, téléphone et présentation facultatifs. Jamais de pièce d’identité ni de numéro de sécurité sociale.</li>
+            <li>Un établissement voit un profil seulement après une candidature chez lui. Il voit le téléphone et l’e-mail seulement s’il contacte le candidat.</li>
+            <li>Établissements : nom, SIRET, adresse, téléphone, photo des lieux, offres. Le SIRET est vérifié dans l’annuaire public des entreprises.</li>
+            <li>Messages : lus par les deux personnes de la conversation.</li>
+            <li>« Autour de moi » : la position n’est demandée que si vous touchez ce bouton. Elle est arrondie à 1 km environ et n’est pas enregistrée dans votre compte.</li>
+            <li>La carte vient de l’IGN, qui reçoit l’adresse IP de l’appareil quand elle s’affiche.</li>
+            <li>Le délai de réponse d’un établissement est calculé sur ses candidatures des 6 derniers mois, sans montrer lesquelles.</li>
+          </ul>
+          <p>
+            Ces données servent à exécuter le service demandé : mettre en relation un candidat et un
+            établissement. La page Compte permet d’en télécharger une copie et de tout supprimer.
+          </p>
+        </>
+      )}
+      <h2>{open ? "Pré-inscription" : "Ce qui est demandé, et pourquoi"}</h2>
       <ul>
         <li>Candidats : e-mail, ville, métier, et confirmation d’avoir 18 ans ou plus.</li>
         <li>Établissements : e-mail, ville, nom de l’établissement.</li>

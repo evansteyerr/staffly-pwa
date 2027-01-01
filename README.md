@@ -1,6 +1,6 @@
 # Staffly
 
-L'emploi en restauration et hôtellerie, en commençant par Vannes.
+L'emploi en restauration et hôtellerie, partout en France.
 État : **phase 0, page de pré-inscription**. Rien n'est encore en ligne.
 
 ## Essayer sans créer de compte

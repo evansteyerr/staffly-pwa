@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Ecran } from "@/components/Entete";
+import { Navigation } from "@/components/Navigation";
 import { CarteOffre } from "@/components/Offre";
-import { CONTRATS, FAMILLES } from "@/lib/metiers";
-import { callAsUser } from "@/lib/session";
-import type { Job } from "@/lib/types";
+import { Recherche } from "@/components/Recherche";
+import { search } from "@/lib/recherche";
+import { currentContext } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Offres en restauration et hôtellerie",
@@ -12,55 +12,32 @@ export const metadata: Metadata = {
   alternates: { canonical: "/offres" },
 };
 
-const pick = <T extends object>(options: T, value: unknown) =>
-  typeof value === "string" && Object.hasOwn(options, value) ? value : null;
-
 export default async function Page({ searchParams }: PageProps<"/offres">) {
-  const query = await searchParams;
-  const city = typeof query.ville === "string" ? query.ville.trim().slice(0, 80) : "";
-  const family = pick(FAMILLES, query.metier);
-  const contract = pick(CONTRATS, query.contrat);
-  const jobs = (await callAsUser<(Job | null)[]>("search_jobs", {
-    p_city: city || null, p_family: family, p_contract: contract,
-  })).filter((job) => job !== null);
-  const filtered = Boolean(city || family || contract);
-  const select = "h-13 w-full rounded-xl border border-field bg-ground px-3 text-base";
-
+  const { jobs, params, point } = await search(await searchParams);
+  const canSave = (await currentContext())?.role === "candidat";
+  const filtered = Object.keys(params).length > 0;
   return (
-    <Ecran current="/offres" wide title={jobs.length === 0 ? "Offres" : jobs.length === 1 ? "1 offre" : `${jobs.length} offres`}>
-      <form className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="ville" className="mb-1.5 block font-semibold">Ville</label>
-          <input id="ville" name="ville" defaultValue={city} placeholder="Toutes" className={select} />
+    <>
+      <Navigation current="offres" />
+      <div className="sticky top-0 z-10"><Recherche path="/offres" params={params} /></div>
+      <main className="mx-auto max-w-5xl px-4 py-4">
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h1 className="text-lg">
+            {jobs.length === 0 ? "Aucune offre" : jobs.length === 1 ? "1 offre" : `${jobs.length} offres`}
+            {point && <span className="font-normal text-muted"> à moins de 30 km</span>}
+          </h1>
+          {filtered && <Link href="/offres" className="lien inline-flex min-h-11 items-center text-[15px]">Tout effacer</Link>}
         </div>
-        {([["metier", "Métier", FAMILLES, family], ["contrat", "Contrat", CONTRATS, contract]] as const).map(
-          ([name, label, options, value]) => (
-            <div key={name}>
-              <label htmlFor={name} className="mb-1.5 block font-semibold">{label}</label>
-              <select id={name} name={name} defaultValue={value ?? ""} className={select}>
-                <option value="">Tous</option>
-                {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-              </select>
-            </div>
-          ),
+        {jobs.length > 0 ? (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {jobs.map((job) => <CarteOffre key={job.id} job={job} canSave={canSave} />)}
+          </ul>
+        ) : (
+          <p className="text-muted">
+            {filtered ? "Enlève un filtre ou essaie une autre ville." : "Rien pour l’instant. Crée ton profil pour postuler dès la première offre."}
+          </p>
         )}
-        <button className="button col-span-2 bg-primary text-on-primary sm:col-span-1">Filtrer</button>
-      </form>
-      {jobs.length > 0 ? (
-        <ul className="mt-4">{jobs.map((job) => <CarteOffre key={job.id} job={job} />)}</ul>
-      ) : (
-        <div className="mt-8 rounded-2xl bg-soft p-6">
-          <p className="font-display text-xl font-bold">
-            {filtered ? "Aucune offre avec ces filtres" : "Aucune offre en ce moment"}
-          </p>
-          <p className="mt-2">
-            {filtered ? "Essaie une ville voisine ou un autre métier." : "Les premières arrivent bientôt. Crée ton profil pour être prêt à postuler."}
-          </p>
-          <Link href={filtered ? "/offres" : "/profil"} className="button mt-4 border border-field sm:w-auto">
-            {filtered ? "Voir toutes les offres" : "Créer mon profil"}
-          </Link>
-        </div>
-      )}
-    </Ecran>
+      </main>
+    </>
   );
 }

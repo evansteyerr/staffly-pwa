@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import "@fontsource-variable/figtree/index.css";
-import "@fontsource-variable/gabarito/index.css";
+import "@fontsource-variable/public-sans/index.css";
 import { siteUrl } from "@/lib/config";
 import "./globals.css";
 import { NOM } from "@/lib/marque";
 
-const title = `${NOM}, l’emploi en restauration et hôtellerie à Vannes`;
+const title = `${NOM}, l’emploi en restauration et hôtellerie`;
 const description =
-  `${NOM} ouvre bientôt à Vannes : des offres en restauration et hôtellerie, avec le salaire toujours affiché. Gratuit pour les candidats.`;
+  `${NOM} ouvre bientôt : des offres en restauration et hôtellerie, avec le salaire toujours affiché. Gratuit pour les candidats.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4a1d54",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -30,9 +29,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex min-h-dvh flex-col antialiased">
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line px-5 py-4 text-sm text-muted print:hidden">
-          <nav aria-label="Informations légales" className="mx-auto flex max-w-6xl flex-wrap gap-x-5">
+          <nav aria-label="Informations légales" className="mx-auto flex max-w-5xl flex-wrap gap-x-5">
             {[
               ["/", "Accueil"],
+              ["/recruter", "Recruter"],
+              ["/conditions", "Conditions"],
               ["/mentions-legales", "Mentions légales"],
               ["/confidentialite", "Confidentialité"],
               ["/cookies", "Cookies"],

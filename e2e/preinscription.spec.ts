@@ -15,7 +15,7 @@ const lien = (message: Email, kind: string) =>
 
 async function remplir(page: Page, email: string) {
   await page.getByLabel("Ton e-mail").fill(email);
-  await page.getByLabel("Ta ville").fill("Vannes");
+  await page.getByLabel("Ta ville").fill("Lyon");
   await page.getByText("Salle", { exact: true }).click();
   await page.getByLabel("J’ai 18 ans ou plus.").check();
   await page.getByLabel(/J’accepte de recevoir/).check();
@@ -24,11 +24,11 @@ const envoyer = (page: Page) => page.getByRole("button", { name: "Me prévenir" 
 
 test("un candidat s'inscrit depuis une affiche, confirme, puis s'efface", async ({ page }) => {
   const email = "yanis@exemple.fr";
-  await page.goto("/?source=affiche-port");
+  await page.goto("/?source=affiche-gare");
   await remplir(page, email);
   await envoyer(page);
   await expect(page.getByText("Regarde ta boîte mail")).toBeVisible();
-  expect(await ligne(email)).toMatchObject({ confirmed_at: null, source: "affiche-port" });
+  expect(await ligne(email)).toMatchObject({ confirmed_at: null, source: "affiche-gare" });
 
   const [message] = await emailsPour(email);
   await page.goto(lien(message, "confirmer"));
@@ -56,7 +56,7 @@ test("un établissement s'inscrit et est vouvoyé", async ({ page }) => {
   await page.getByRole("link", { name: "Je recrute" }).click();
   await page.getByLabel("Nom de l’établissement").fill("Chez Marie");
   await page.getByLabel("Votre e-mail").fill("marie@exemple.fr");
-  await page.getByLabel("Votre ville").fill("Vannes");
+  await page.getByLabel("Votre ville").fill("Lyon");
   await page.getByLabel(/J’accepte de recevoir/).check();
   await envoyer(page);
   await expect(page.getByText("Regardez votre boîte mail")).toBeVisible();

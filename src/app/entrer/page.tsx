@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { enter } from "@/app/actions-compte";
-import { Ecran } from "@/components/Entete";
+import { Ecran } from "@/components/Navigation";
 import { safeNext } from "@/lib/formulaires";
 import { Entrer } from "./Entrer";
 
@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: PageProps<"/entrer">) {
       {typeof jeton === "string" && typeof type === "string" ? (
         <Entrer run={enter.bind(null, jeton, type, safeNext(suite))} />
       ) : (
-        <Link href="/connexion" className="button bg-beurre text-encre">Demander un lien</Link>
+        <Link href="/connexion" className="button principal">Demander un lien</Link>
       )}
     </Ecran>
   );

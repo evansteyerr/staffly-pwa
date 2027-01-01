@@ -2,16 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import sharp from "sharp";
 import { openDatabase } from "@/lib/base";
 import { getLegal, getProduct } from "@/lib/config";
 import { findDiscrimination } from "@/lib/discrimination";
 import { sendEmail } from "@/lib/email";
 import {
-  newApplicationEmail, reviewEmail, statusEmail, toReviewEmail, type Email,
+  newApplicationEmail, newMessageEmail, reviewEmail, statusEmail, toReviewEmail, type Email,
 } from "@/lib/email-modeles";
 import { establishmentSchema, jobSchema, parseForm, type FormState } from "@/lib/formulaires";
 import { fingerprint } from "@/lib/jeton";
-import { callAsUser, currentUser, RuleError } from "@/lib/session";
+import { locate } from "@/lib/lieu";
+import { callAsUser, currentContext, currentUser, RuleError } from "@/lib/session";
 import { checkSiret } from "@/lib/siret";
 import type { ApplicationStatus } from "@/lib/types";
 
@@ -27,6 +29,7 @@ const MESSAGES: Record<string, string> = {
   DATE_PASSEE: "La date de début est déjà passée.",
   OFFRE_FIGEE: "Cette offre est déjà publiée, elle ne peut plus changer. Retirez-la et créez-en une autre.",
   STATUT_INTERDIT: "Cette candidature a déjà reçu une réponse.",
+  CONVERSATION_FERMEE: "Cette conversation est fermée.",
   COMPTE_SUSPENDU: "Ce compte est suspendu.",
 };
 
@@ -99,7 +102,83 @@ export async function withdraw(application: string): Promise<FormState> {
   return { status: "done" };
 }
 
+/** Renvoie true si c'est enregistré. */
+export async function setFavorite(job: string, on: boolean): Promise<boolean> {
+  try {
+    await callAsUser("set_favorite", { p_job: job, p_on: on });
+    return true;
+  } catch (error) {
+    if (!(error instanceof RuleError)) console.error("Favori non enregistré :", error);
+    return false;
+  }
+}
+
+// ------------------------------------------------------------------ Messages
+
+export async function sendMessage(application: string, _previous: FormState, data: FormData): Promise<FormState> {
+  const body = String(data.get("body") ?? "").trim();
+  if (!body) return { status: "idle" };
+  const values = { body };
+  if (body.length > 2000) return { status: "failed", message: "Message trop long : 2 000 caractères au maximum.", values };
+  let first: boolean;
+  try {
+    first = await callAsUser<boolean>("send_message", { p_application: application, p_body: body });
+  } catch (error) {
+    return { status: "failed", message: explain(error, "Le message n’est pas parti. Il faut réessayer dans une minute."), values };
+  }
+  if (first) {
+    const fromCandidate = (await currentContext())?.role === "candidat";
+    await notify(async ({ config, legal, database }) => {
+      const mail = await database.applicationMail(application);
+      const content = newMessageEmail({
+        from: fromCandidate ? mail.firstName : mail.establishment, skill: mail.skill, toCandidate: !fromCandidate,
+        url: `${config.SITE_URL}/messages/${application}`, editor: legal.LEGAL_NAME,
+      });
+      return (fromCandidate ? mail.memberEmails : [mail.candidateEmail]).map((to) => ({ to, content }));
+    });
+  }
+  revalidatePath(`/messages/${application}`);
+  return { status: "done" };
+}
+
+export async function readMessages(application: string) {
+  try {
+    await callAsUser("read_messages", { p_application: application });
+  } catch (error) {
+    console.error("Messages non marqués lus :", error);
+  }
+}
+
 // ------------------------------------------------------------------ Établissement
+
+export async function savePhoto(_previous: FormState, data: FormData): Promise<FormState> {
+  const file = data.get("photo");
+  const failed: FormState = { status: "failed", message: "La photo n’est pas enregistrée. Réessayez dans une minute." };
+  if (!(file instanceof File) || file.size === 0) return { status: "failed", message: "Choisissez une photo." };
+  const establishment = (await currentContext())?.establishment;
+  const config = getProduct();
+  if (!establishment || !config) return failed;
+  let image: Buffer;
+  try {
+    // Ré-encodée ici : on retire la position GPS et tout ce qui n'est pas l'image.
+    image = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 })
+      .rotate().resize(1200, 800, { fit: "cover", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+  } catch {
+    return { status: "failed", message: "Ce fichier n’est pas une photo lisible. Essayez en JPEG ou PNG." };
+  }
+  const database = openDatabase(config);
+  const path = `${establishment.id}/${crypto.randomUUID()}.jpg`;
+  try {
+    await database.savePhoto(path, image);
+    const old = await callAsUser<string | null>("set_photo", { p_photo: path });
+    if (old) await database.removePhoto(old).catch((error) => console.error("Ancienne photo non effacée :", error));
+  } catch (error) {
+    console.error("Photo non enregistrée :", error);
+    return failed;
+  }
+  revalidatePath("/", "layout");
+  return { status: "done", message: "Photo enregistrée." };
+}
 
 export async function createEstablishment(_previous: FormState, data: FormData): Promise<FormState> {
   const form = parseForm(establishmentSchema, data);
@@ -127,7 +206,12 @@ export async function createEstablishment(_previous: FormState, data: FormData):
     return { status: "failed", message, values: form.values };
   }
   await notify(async ({ legal, database }) => {
-    await database.saveEstablishmentCheck(id, await checkSiret(input.siret));
+    const [check, point] = await Promise.all([
+      checkSiret(input.siret),
+      locate(`${input.address} ${input.city}`).then((found) => found ?? locate(input.city, "municipality")),
+    ]);
+    await database.saveEstablishmentCheck(id, check);
+    if (point) await database.setSitePosition(id, point);
     return [{
       to: legal.LEGAL_EMAIL,
       content: toReviewEmail({ name: input.name, url: `${config.SITE_URL}/admin`, editor: legal.LEGAL_NAME }),
@@ -140,6 +224,7 @@ export type JobState = FormState & { warning?: { reason: string; term: string }[
 
 export async function saveJob(_previous: JobState, data: FormData): Promise<JobState> {
   const publish = data.get("intention") === "publier";
+  if (data.get("contract") !== "extra") data.set("serviceHours", ""); // champ alors masqué
   const form = parseForm(jobSchema, data);
   if (!form.ok) return { status: "invalid", errors: form.errors };
   const job = form.value;
@@ -151,7 +236,7 @@ export async function saveJob(_previous: JobState, data: FormData): Promise<JobS
     await callAsUser("save_job", {
       p_id: typeof id === "string" && id ? id : null,
       p_skill: job.skill, p_contract: job.contract, p_starts_on: job.startsOn, p_ends_on: job.endsOn,
-      p_schedule: job.schedule, p_weekly_hours: job.weeklyHours, p_pay_amount: job.payAmount,
+      p_shift: job.shift, p_schedule: job.schedule, p_service_hours: job.serviceHours, p_urgent: job.urgent, p_weekly_hours: job.weeklyHours, p_pay_amount: job.payAmount,
       p_pay_unit: job.payUnit, p_meal: job.meal, p_tips: job.tips, p_housing: job.housing,
       p_dress: job.dress, p_contact_name: job.contactName, p_description: job.description,
       p_flagged_terms: warning.map((item) => item.term), p_publish: publish,

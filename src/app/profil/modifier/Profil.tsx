@@ -41,8 +41,8 @@ export function Profil({ context, suite }: { context: Context | null; suite: str
         <Checkbox name="adult" label="J’ai 18 ans ou plus." checked={values.adult === "on"} error={errors.adult} required />
       )}
       {state.status === "failed" && <Notice tone="danger">{state.message}</Notice>}
-      {state.status === "done" && <Notice tone="beurre">{state.message}</Notice>}
-      <button disabled={pending} className="button bg-beurre text-encre">
+      {state.status === "done" && <Notice tone="ok">{state.message}</Notice>}
+      <button disabled={pending} className="button principal">
         {pending ? "Un instant…" : context ? "Enregistrer" : "Créer mon profil"}
       </button>
     </form>

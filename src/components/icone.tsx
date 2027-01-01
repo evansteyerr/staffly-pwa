@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { NOM } from "@/lib/marque";
 
-/** Cloche de service sur fond aubergine : sert d'icône partout. */
+/** Initiale du nom sur fond vert : suit tout seul un changement de nom. */
 export function drawIcon(size: number) {
   return new ImageResponse(
     (
@@ -11,14 +12,13 @@ export function drawIcon(size: number) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#4a1d54",
+          background: "#0b6b47",
+          color: "#ffffff",
+          fontSize: size * 0.6,
+          fontWeight: 700,
         }}
       >
-        <svg width={size * 0.64} height={size * 0.64} viewBox="0 0 64 64">
-          <circle cx="32" cy="14" r="4.5" fill="#ffffff" />
-          <path d="M8 44 C8 10 56 10 56 44 Z" fill="#ffd447" />
-          <rect x="3" y="47" width="58" height="6" rx="3" fill="#ffffff" />
-        </svg>
+        {NOM[0]}
       </div>
     ),
     { width: size, height: size },

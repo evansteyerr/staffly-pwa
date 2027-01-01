@@ -43,16 +43,16 @@ function layout(input: {
   return {
     subject: subject.replace(/\s+/g, " "),
     text: `${text.filter(Boolean).join("\n\n")}\n`,
-    html: `<!doctype html><html lang="fr"><body style="margin:0;background:#f6f0f7;font-family:Arial,sans-serif;color:#2a1230">
+    html: `<!doctype html><html lang="fr"><body style="margin:0;background:#f3f5f4;font-family:Arial,sans-serif;color:#1b1f1d">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-<p style="font-size:22px;font-weight:bold;color:#4a1d54;margin:0 0 20px">${NOM}</p>
-<div style="background:#ffffff;border-radius:16px;padding:28px 24px">
+<p style="font-size:22px;font-weight:bold;color:#0b6b47;margin:0 0 20px">${NOM}</p>
+<div style="background:#ffffff;border-radius:8px;padding:28px 24px">
 <h1 style="font-size:26px;margin:0 0 12px">${escape(title)}</h1>
 <p style="font-size:16px;line-height:1.5;margin:0">${escape(body)}</p>
-${button ? `<a href="${escape(button.url)}" style="display:inline-block;background:#4a1d54;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;padding:15px 22px;border-radius:12px;margin:24px 0 0">${escape(button.label)}</a>` : ""}
-${note ? `<p style="font-size:14px;line-height:1.5;color:#6a5870;margin:24px 0 0">${escape(note)}</p>` : ""}
+${button ? `<a href="${escape(button.url)}" style="display:inline-block;background:#0b6b47;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;padding:15px 22px;border-radius:8px;margin:24px 0 0">${escape(button.label)}</a>` : ""}
+${note ? `<p style="font-size:14px;line-height:1.5;color:#5b635f;margin:24px 0 0">${escape(note)}</p>` : ""}
 </div>
-<p style="font-size:13px;color:#6a5870;margin:20px 0 0">${escape(signature)}.${footer ? ` <a href="${escape(footer.url)}" style="color:#4a1d54">${escape(footer.label)}</a>` : ""}</p>
+<p style="font-size:13px;color:#5b635f;margin:20px 0 0">${escape(signature)}.${footer ? ` <a href="${escape(footer.url)}" style="color:#0b6b47">${escape(footer.label)}</a>` : ""}</p>
 </div></body></html>`,
   };
 }
@@ -88,7 +88,7 @@ export const newApplicationEmail = (input: { firstName: string; skill: string; u
   layout({
     subject: `${input.firstName} postule : ${input.skill}`,
     title: `${input.firstName} a postulé`,
-    body: `Nouvelle candidature pour votre offre « ${input.skill} ». Une réponse rapide fait la différence : les bons profils partent vite.`,
+    body: `Nouvelle candidature pour votre offre « ${input.skill} ». Répondez vite : un bon candidat postule ailleurs aussi.`,
     button: { label: "Voir la candidature", url: input.url },
     editor: input.editor,
   });
@@ -130,6 +130,15 @@ export function statusEmail(input: {
   const [subject, title, body] = found;
   return layout({ subject, title, body, button: { label: "Voir mes candidatures", url: input.url }, editor });
 }
+
+export const newMessageEmail = (input: { from: string; skill: string; toCandidate: boolean; url: string; editor: string }) =>
+  layout({
+    subject: `Message de ${input.from}`,
+    title: `${input.from} ${input.toCandidate ? "t’a" : "vous a"} écrit`,
+    body: `À propos de : ${input.skill}.`,
+    button: { label: "Lire et répondre", url: input.url },
+    editor: input.editor,
+  });
 
 export const reviewEmail = (input: { name: string; approved: boolean; url: string; contact: string; editor: string }) =>
   input.approved

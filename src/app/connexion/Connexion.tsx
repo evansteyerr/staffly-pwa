@@ -11,8 +11,8 @@ export function Connexion({ suite }: { suite: string | null }) {
   const form = useErreurs(state);
   if (state.status === "done") {
     return (
-      <Notice tone="beurre">
-        <p className="font-display text-2xl font-bold">L’e-mail est parti</p>
+      <Notice tone="ok">
+        <p className="text-2xl font-bold">L’e-mail est parti</p>
         <p className="mt-2">Le lien qu’il contient marche une fois, pendant une heure. Rien reçu ? Il est peut-être dans les spams.</p>
       </Notice>
     );
@@ -31,12 +31,12 @@ export function Connexion({ suite }: { suite: string | null }) {
         defaultValue={state.values?.email as string | undefined}
         error={state.errors?.email}
       />
-      <button disabled={pending} className="button bg-beurre text-encre">
+      <button disabled={pending} className="button principal">
         {pending ? "Envoi en cours…" : "Recevoir mon lien"}
       </button>
       <p className="text-sm text-muted">
-        Continuer, c’est accepter les <Link href="/conditions" className="text-primary underline">conditions d’utilisation</Link>.
-        La page <Link href="/confidentialite" className="text-primary underline">confidentialité</Link> explique
+        Continuer, c’est accepter les <Link href="/conditions" className="text-vert underline">conditions d’utilisation</Link>.
+        La page <Link href="/confidentialite" className="text-vert underline">confidentialité</Link> explique
         l’usage des données.
       </p>
     </form>

@@ -15,6 +15,7 @@ export const METIERS = [
 
 export const FAMILLES = { salle: "Salle", cuisine: "Cuisine", bar: "Bar", hotel: "Hôtel" } as const;
 export const CONTRATS = { extra: "Extra", saison: "Saison", cdd: "CDD", cdi: "CDI" } as const;
+export const SERVICES = { midi: "Midi", soir: "Soir", journee: "Journée", coupure: "Coupure", autre: "Autre" } as const;
 export const EXPERIENCES = {
   debutant: "Je débute",
   "1-2": "1 à 2 ans",

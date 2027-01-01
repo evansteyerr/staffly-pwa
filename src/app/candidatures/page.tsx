@@ -3,43 +3,46 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { withdraw } from "@/app/actions-offres";
 import { BoutonAction } from "@/components/BoutonAction";
-import { Ecran } from "@/components/Entete";
+import { Ecran } from "@/components/Navigation";
 import { Etiquette } from "@/components/Offre";
-import { CANDIDATURE, moment, pay, period } from "@/lib/affichage";
+import { CANDIDATURE, moment, pay, period, hours, phone as formatPhone } from "@/lib/affichage";
 import { callAsUser, requireRole } from "@/lib/session";
 import type { MyApplication } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Mes candidatures", robots: { index: false } };
 
 export default async function Page() {
-  if (!(await requireRole("candidat", "/candidatures"))) redirect("/profil");
+  if (!(await requireRole("candidat", "/candidatures"))) redirect("/profil/modifier");
   const applications = await callAsUser<MyApplication[]>("my_applications");
   return (
-    <Ecran current="/candidatures" title="Mes candidatures">
+    <Ecran current="profil" back={["/profil", "Profil"]} title="Mes candidatures">
       {applications.length === 0 && (
-        <div className="rounded-2xl bg-soft p-6">
-          <p>Tu n’as pas encore postulé. Choisis une offre, un clic suffit.</p>
-          <Link href="/offres" className="button mt-4 bg-beurre text-encre">Voir les offres</Link>
+        <div className="rounded-lg bg-soft p-6">
+          <p>Tu n’as pas encore postulé.</p>
+          <Link href="/offres" className="button mt-4 bg-vert-clair">Voir les offres</Link>
         </div>
       )}
       <ul className="flex flex-col gap-4">
         {applications.map(({ id, status, sentAt, job, address, phone }) => (
-          <li key={id} className="rounded-2xl border border-line p-5">
+          <li key={id} className="rounded-lg border border-line p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="text-xl">{job?.skill ?? "Offre supprimée"}</h2>
-              <Etiquette strong={["contactee", "entretien", "retenue"].includes(status)}>{CANDIDATURE[status].candidat}</Etiquette>
+              <Etiquette active={["contactee", "entretien", "retenue"].includes(status)}>{CANDIDATURE[status].candidat}</Etiquette>
             </div>
             {job && (
               <>
                 <p className="mt-1">{job.establishment}, {job.city}</p>
-                <p className="text-muted">{period(job)}, {job.schedule}</p>
+                <p className="text-muted">{period(job)} · {hours(job)}</p>
                 <p className="text-muted">{pay(job)}</p>
               </>
             )}
+            {["contactee", "entretien", "retenue"].includes(status) && (
+              <Link href={`/messages/${id}`} className="button principal mt-4">Écrire</Link>
+            )}
             {address && <p className="mt-3"><strong>Adresse :</strong> {address}</p>}
-            {phone && <p><strong>Téléphone :</strong> <a href={`tel:${phone}`} className="text-primary underline">{phone}</a></p>}
+            {phone && <p><strong>Téléphone :</strong> <a href={`tel:${phone}`} className="text-vert underline">{formatPhone(phone)}</a></p>}
             {status === "retenue" && (
-              <p className="mt-3 rounded-xl bg-soft p-3">
+              <p className="mt-3 rounded-lg bg-soft p-3">
                 Avant de commencer, demande ton contrat écrit. C’est l’établissement qui te déclare et te paie.
               </p>
             )}

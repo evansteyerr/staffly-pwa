@@ -13,7 +13,7 @@ export function BoutonAction({ run, label, confirm, main }: {
 }) {
   const [state, action, pending] = useActionState(run, { status: "idle" } as FormState);
   const [asking, setAsking] = useState(false);
-  const style = `button ${main ? "bg-primary text-on-primary" : "border border-field"}`;
+  const style = `button ${main ? "principal" : "secondaire"}`;
   if (confirm && !asking) {
     return (
       <button type="button" onClick={() => setAsking(true)} className={style}>
@@ -22,14 +22,14 @@ export function BoutonAction({ run, label, confirm, main }: {
     );
   }
   return (
-    <form action={action} className={`flex flex-col gap-2 ${confirm ? "col-span-full rounded-xl bg-soft p-4" : ""}`}>
+    <form action={action} className={`flex flex-col gap-2 ${confirm ? "col-span-full rounded-lg bg-soft p-4" : ""}`}>
       {confirm && <p>{confirm}</p>}
       {state.status === "failed" && <Notice tone="danger">{state.message}</Notice>}
-      <button disabled={pending} className={confirm ? "button bg-primary text-on-primary" : style}>
+      <button disabled={pending} className={confirm ? "button principal" : style}>
         {pending ? "Un instant…" : confirm ? `Oui, ${label.toLowerCase()}` : label}
       </button>
       {confirm && (
-        <button type="button" onClick={() => setAsking(false)} className="button border border-field">
+        <button type="button" onClick={() => setAsking(false)} className="button secondaire">
           Annuler
         </button>
       )}

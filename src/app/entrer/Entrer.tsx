@@ -12,14 +12,14 @@ export function Entrer({ run }: { run: () => Promise<FormState> }) {
     return (
       <div className="flex flex-col gap-4">
         <Notice tone="danger">Ce lien a déjà servi, ou il a plus d’une heure.</Notice>
-        <Link href="/connexion" className="button bg-beurre text-encre">Recevoir un nouveau lien</Link>
+        <Link href="/connexion" className="button principal">Recevoir un nouveau lien</Link>
       </div>
     );
   }
   return (
     <form action={action} className="flex flex-col gap-4">
       {state.status === "failed" && <Notice tone="danger">Problème technique. Il faut réessayer dans une minute.</Notice>}
-      <button disabled={pending} className="button bg-beurre text-encre">{pending ? "Un instant…" : "Me connecter"}</button>
+      <button disabled={pending} className="button principal">{pending ? "Un instant…" : "Me connecter"}</button>
     </form>
   );
 }

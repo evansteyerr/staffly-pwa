@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONTRATS, EXPERIENCES, keys, METIERS } from "./metiers";
+import { CONTRATS, EXPERIENCES, SERVICES, keys, METIERS } from "./metiers";
 
 export type FormState = {
   status: "idle" | "invalid" | "failed" | "done";
@@ -54,7 +54,10 @@ export const jobSchema = z
     contract: z.enum(keys(CONTRATS), "Choisissez un contrat."),
     startsOn: date("Choisissez une date de début."),
     endsOn: z.union([z.literal("").transform(() => null), date("Vérifiez la date de fin.")]),
-    schedule: text(3, 200, "Indiquez les horaires. Exemple : 18 h à 23 h 30."),
+    shift: z.enum(keys(SERVICES), "Choisissez un service."),
+    schedule: optional(200),
+    serviceHours: z.union([z.literal("").transform(() => null), number("Écrivez un nombre d’heures. Exemple : 5,5.")]),
+    urgent: checkbox,
     weeklyHours: z.union([z.literal("").transform(() => null), number("Écrivez un nombre d’heures. Exemple : 39.")]),
     payAmount: number("Écrivez le salaire en chiffres. Exemple : 13,50."),
     payUnit: z.enum(["heure", "mois"], "Choisissez : par heure ou par mois."),
@@ -68,6 +71,10 @@ export const jobSchema = z
   .superRefine((job, context) => {
     const add = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
     if (job.endsOn && job.endsOn < job.startsOn) add("endsOn", "La fin doit être après le début.");
+    if (job.shift === "autre" && !job.schedule) add("schedule", "Précisez les horaires. Exemple : 6 h à 10 h.");
+    if (job.contract === "extra" && (job.serviceHours === null || job.serviceHours < 0.5 || job.serviceHours > 12)) {
+      add("serviceHours", "Indiquez les heures payées, entre 0,5 et 12. Exemple : 5,5.");
+    }
     if (job.payUnit === "mois" && job.weeklyHours === null) {
       add("weeklyHours", "Pour un salaire au mois, indiquez les heures par semaine.");
     }
@@ -95,7 +102,7 @@ export function parseForm<T extends z.ZodType>(schema: T, data: FormData, lists:
 
 /** Page où revenir après connexion. Seules nos propres pages sont acceptées. */
 export function safeNext(value: unknown): string | null {
-  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|profil|admin)$/.test(value)
+  return typeof value === "string" && /^\/(offres\/[0-9a-f-]{36}|etablissement|candidatures|messages|messages\/[0-9a-f-]{36}|profil|admin)$/.test(value)
     ? value
     : null;
 }
