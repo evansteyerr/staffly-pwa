@@ -20,5 +20,9 @@ export async function sendEmail(config: ServiceConfig, to: string, content: Emai
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`Brevo a répondu ${response.status}`);
+  if (!response.ok) {
+    // La raison va dans le journal du serveur, sans adresse e-mail.
+    const reason = (await response.text().catch(() => "")).replace(/[^\s"<>]+@[^\s"<>]+/g, "[e-mail]").slice(0, 300);
+    throw new Error(`Brevo a répondu ${response.status} : ${reason}`);
+  }
 }
