@@ -22,7 +22,7 @@ elles vont uniquement dans Vercel. Les menus exacts des sites peuvent avoir chan
 4. Crée une clé API.
 
 ## 4. Vercel (le site)
-1. Plusieurs projets Vercel sont déjà reliés à ce dépôt. Gardes-en un seul, et débranche les autres, sinon chaque envoi publie plusieurs sites.
+1. Importe ce dépôt depuis vercel.com/new. Garde un seul projet relié : sinon chaque envoi publie plusieurs sites. La branche `main` donne le site public, les autres branches une adresse de test (*Preview*).
 2. Passe à une offre payante : l'offre Hobby interdit l'usage commercial.
 3. Dans **Environment Variables**, remplis toutes les lignes de `.env.example` : les valeurs de `staffly-prod` pour *Production*, celles de `staffly-test` pour *Preview*.
 4. Relie ton domaine, puis mets la même adresse, avec `https://`, dans `SITE_URL`.
