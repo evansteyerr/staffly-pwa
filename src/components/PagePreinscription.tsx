@@ -3,12 +3,13 @@ import { getConfig } from "@/lib/config";
 import type { Role } from "@/lib/preinscription";
 import { Formulaire } from "./Formulaire";
 import { Plateau } from "./Plateau";
+import { NOM } from "@/lib/marque";
 
 const COPY = {
   candidat: {
     title: "Le resto qui recrute, à deux pas de chez toi.",
     intro:
-      "Staffly ouvre bientôt à Vannes : des offres en restauration et hôtellerie, avec le salaire toujours affiché.",
+      `${NOM} ouvre bientôt à Vannes : des offres en restauration et hôtellerie, avec le salaire toujours affiché.`,
     points: [
       ["Le salaire d’abord", "Chaque offre affiche sa paie. Pas de surprise à l’entretien."],
       ["Une vraie réponse", "Tu vois si ta candidature est envoyée, vue, retenue ou refusée."],
@@ -19,10 +20,10 @@ const COPY = {
   etablissement: {
     title: "Il vous manque quelqu’un en salle ou en cuisine ?",
     intro:
-      "Staffly ouvre bientôt à Vannes : un site réservé à la restauration et à l’hôtellerie, avec des candidats qui indiquent leurs vraies disponibilités.",
+      `${NOM} ouvre bientôt à Vannes : un site réservé à la restauration et à l’hôtellerie, avec des candidats qui indiquent leurs vraies disponibilités.`,
     points: [
       ["Que le métier", "Salle, cuisine, bar, hôtel : pas de profils hors sujet."],
-      ["Vous restez l’employeur", "Vous choisissez et vous signez le contrat. Staffly met en relation."],
+      ["Vous restez l’employeur", `Vous choisissez et vous signez le contrat. ${NOM} met en relation.`],
       ["Pensé pour le téléphone", "Publiez une offre entre deux services."],
     ],
     closed: "Les inscriptions ouvrent très bientôt. Revenez dans quelques jours.",
@@ -38,7 +39,7 @@ export function PagePreinscription({ role, source }: { role: Role; source: strin
       <div className="bg-aubergine text-white">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 pt-5 sm:grid-cols-2 sm:items-end">
           <div className="sm:pb-12">
-            <p className="font-display text-2xl font-extrabold">Staffly</p>
+            <p className="font-display text-2xl font-extrabold">{NOM}</p>
             <h1 className="mt-6 text-[2rem] sm:mt-14 sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 max-w-prose text-base/relaxed sm:text-lg/relaxed">{copy.intro}</p>
           </div>

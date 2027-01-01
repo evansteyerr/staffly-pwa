@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { openDatabase } from "@/lib/base";
 import { getConfig, getLegal } from "@/lib/config";
-import { sendConfirmation } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { confirmationEmail } from "@/lib/email-modeles";
 import { createToken, fingerprint, readToken } from "@/lib/jeton";
 import { cleanSource, parsePreinscription, type FieldErrors, type Role } from "@/lib/preinscription";
 
@@ -63,12 +64,13 @@ export async function preregister(_previous: FormState, data: FormData): Promise
     // Même réponse que l'adresse soit connue ou non : on ne révèle pas qui est inscrit.
     if (!alreadyConfirmed) {
       const expiresAt = new Date(Date.now() + CONFIRM_DAYS * 24 * HOUR * 1000);
-      await sendConfirmation(config, legal, {
-        to: parsed.value.email,
+      const content = confirmationEmail({
         role,
+        editor: legal.LEGAL_NAME,
         confirmUrl: `${config.SITE_URL}/confirmer/${createToken(secret, "confirmer", id, expiresAt)}`,
         unsubscribeUrl: `${config.SITE_URL}/desinscription/${createToken(secret, "desinscrire", id)}`,
       });
+      await sendEmail(config, parsed.value.email, content);
     }
     return { status: "sent" };
   } catch (error) {

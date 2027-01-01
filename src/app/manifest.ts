@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { NOM } from "@/lib/marque";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Staffly",
-    short_name: "Staffly",
+    name: NOM,
+    short_name: NOM,
     description: "L’emploi en restauration et hôtellerie, salaire toujours affiché.",
     lang: "fr",
     start_url: "/",

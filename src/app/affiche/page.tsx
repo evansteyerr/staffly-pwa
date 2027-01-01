@@ -3,6 +3,7 @@ import { toDataURL } from "qrcode";
 import { Plateau } from "@/components/Plateau";
 import { siteUrl } from "@/lib/config";
 import { cleanSource } from "@/lib/preinscription";
+import { NOM } from "@/lib/marque";
 
 export const metadata: Metadata = { title: "Affiche à imprimer", robots: { index: false } };
 
@@ -21,13 +22,13 @@ export default async function Page({ searchParams }: PageProps<"/affiche">) {
   return (
     <main className="mx-auto flex max-w-[210mm] flex-col bg-aubergine text-white [print-color-adjust:exact] print:h-[296mm]">
       <div className="px-10 pt-10">
-        <p className="font-display text-4xl font-extrabold">Staffly</p>
+        <p className="font-display text-4xl font-extrabold">{NOM}</p>
         <h1 className="mt-10 text-5xl sm:text-6xl">
           {forEmployers ? "Il vous manque quelqu’un ce soir ?" : "Un job en resto, près de chez toi."}
         </h1>
         <p className="mt-5 text-2xl">
           {forEmployers
-            ? "Staffly ouvre bientôt à Vannes, pour la restauration et l’hôtellerie."
+            ? `${NOM} ouvre bientôt à Vannes, pour la restauration et l’hôtellerie.`
             : "Le salaire toujours affiché. Gratuit pour les candidats. Bientôt à Vannes."}
         </p>
       </div>

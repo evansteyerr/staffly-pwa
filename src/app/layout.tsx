@@ -5,16 +5,17 @@ import "@fontsource-variable/figtree/index.css";
 import "@fontsource-variable/gabarito/index.css";
 import { siteUrl } from "@/lib/config";
 import "./globals.css";
+import { NOM } from "@/lib/marque";
 
-const title = "Staffly, l’emploi en restauration et hôtellerie à Vannes";
+const title = `${NOM}, l’emploi en restauration et hôtellerie à Vannes`;
 const description =
-  "Staffly ouvre bientôt à Vannes : des offres en restauration et hôtellerie, avec le salaire toujours affiché. Gratuit pour les candidats.";
+  `${NOM} ouvre bientôt à Vannes : des offres en restauration et hôtellerie, avec le salaire toujours affiché. Gratuit pour les candidats.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: title, template: "%s | Staffly" },
+  title: { default: title, template: `%s | ${NOM}` },
   description,
-  openGraph: { title, description, siteName: "Staffly", locale: "fr_FR", type: "website" },
+  openGraph: { title, description, siteName: NOM, locale: "fr_FR", type: "website" },
 };
 
 export const viewport: Viewport = {

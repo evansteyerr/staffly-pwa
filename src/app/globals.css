@@ -90,3 +90,25 @@
     @apply text-primary underline;
   }
 }
+
+/* Barre d'étapes : la même couleur dans tous les navigateurs. */
+.progression {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+  appearance: none;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+}
+.progression::-webkit-progress-bar {
+  background: var(--line);
+}
+.progression::-webkit-progress-value {
+  background: var(--primary);
+}
+.progression::-moz-progress-bar {
+  background: var(--primary);
+}

@@ -1,4 +1,3 @@
-import "server-only";
 import { z } from "zod";
 
 const required = z.string().trim().min(1);
@@ -48,6 +47,20 @@ export function getConfig(): ServiceConfig | null {
   }
   return result.data;
 }
+
+const productSchema = z.object({ SUPABASE_PUBLISHABLE_KEY: required, OFFRES_OUVERTES: z.literal("oui") });
+
+/** Null tant que OFFRES_OUVERTES n'est pas « oui » : seules les pré-inscriptions existent. */
+export function getProduct(): (ServiceConfig & z.infer<typeof productSchema>) | null {
+  const product = productSchema.safeParse(process.env);
+  if (!product.success) return null;
+  const config = getConfig();
+  return config && { ...config, ...product.data };
+}
+
+/** Cookie de session : illisible par les scripts, envoyé seulement à notre site. */
+export const cookieOptions = (url: string) =>
+  ({ path: "/", sameSite: "lax", httpOnly: true, secure: url.startsWith("https:") }) as const;
 
 export function siteUrl() {
   return (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLegal } from "@/lib/config";
+import { NOM } from "@/lib/marque";
 
 export const metadata: Metadata = { title: "Mentions légales" };
 
@@ -28,7 +29,7 @@ export default function Page() {
       </p>
       <h2>Activité</h2>
       <p>
-        Staffly met en relation des établissements et des candidats. Staffly n’est pas l’employeur :
+        {NOM} met en relation des établissements et des candidats. {NOM} n’est pas l’employeur :
         le contrat, la déclaration d’embauche et la paie relèvent de l’établissement. Le service est
         gratuit pour les candidats.
       </p>

@@ -39,3 +39,14 @@ RLS sont testées, et ce qui manque a été listé franchement.
 - Petits commits clairs.
 - Ne jamais prétendre qu'une fonction marche sans l'avoir testée.
 - Ne rien ajouter hors spec sans demander.
+
+## Design (demandé par l'utilisateur)
+
+L'appli ne doit pas avoir l'air générée par IA.
+
+- Ne pas coder le design avant que l'utilisateur ait choisi une direction visuelle.
+- Une seule couleur forte, une typo choisie, jamais la police par défaut.
+- Pas de dégradés violets, d'emojis, de cartes arrondies identiques partout, ni d'icônes décoratives.
+- Textes courts, comme un restaurateur parle. Pas de slogans creux.
+- Aucun faux avis, faux chiffre ou faux profil.
+- Après chaque écran : capture, critique, correction.

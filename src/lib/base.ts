@@ -1,9 +1,11 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { ServiceConfig } from "./config";
+import type { SiretCheck } from "./siret";
+import type { ApplicationStatus } from "./types";
 import { CONSENT_VERSION, type Preinscription } from "./preinscription";
 
-/** Seul endroit du code qui parle à la base. */
+/** Accès du serveur, avec tous les droits. Les pages d'un compte passent par session.ts. */
 export function openDatabase(config: ServiceConfig) {
   const client = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -43,6 +45,32 @@ export function openDatabase(config: ServiceConfig) {
     },
     async remove(id: string) {
       await call("delete_preregistration", { p_id: id });
+    },
+    /** Prépare un lien de connexion à usage unique. Crée le compte s'il n'existe pas. */
+    async createLoginToken(email: string) {
+      const { data, error } = await client.auth.admin.generateLink({ type: "magiclink", email });
+      if (error) throw new Error(`Lien de connexion : ${error.message}`);
+      return { token: data.properties.hashed_token, type: data.properties.verification_type };
+    },
+    async saveEstablishmentCheck(id: string, check: SiretCheck) {
+      await call("save_establishment_check", {
+        p_establishment: id,
+        p_result: check.result,
+        p_official_name: check.officialName,
+        p_official_city: check.officialCity,
+        p_activity_code: check.activityCode,
+      });
+    },
+    async applicationMail(id: string) {
+      return (await call("application_mail", { p_application: id })) as {
+        status: ApplicationStatus; jobId: string; skill: string; establishment: string;
+        firstName: string; candidateEmail: string; memberEmails: string[];
+      };
+    },
+    async establishmentMail(id: string) {
+      return (await call("establishment_mail", { p_establishment: id })) as {
+        name: string; status: string; memberEmails: string[];
+      };
     },
     async purge() {
       return (await call("purge_expired")) as number;

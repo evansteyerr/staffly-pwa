@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NOM } from "./marque";
 
 /** À changer dès que le texte de consentement change : on garde la preuve de ce qui a été accepté. */
 export const CONSENT_VERSION = "2027-01-01";
@@ -24,7 +25,7 @@ const candidat = z.object({
   email: email("Vérifie ton e-mail. Il ressemble à prenom@exemple.fr."),
   city: city("Écris le nom de ta ville."),
   trade: z.enum(["salle", "cuisine", "bar", "hotel"], "Choisis un métier."),
-  adult: checked("Staffly est réservé aux 18 ans et plus. Coche la case si c’est ton cas."),
+  adult: checked(`${NOM} est réservé aux 18 ans et plus. Coche la case si c’est ton cas.`),
   consent: checked("Coche la case pour qu’on puisse t’écrire à l’ouverture."),
 });
 

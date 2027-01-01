@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLegal } from "@/lib/config";
+import { NOM } from "@/lib/marque";
 
 export const metadata: Metadata = { title: "Confidentialité" };
 
@@ -8,7 +9,7 @@ export default function Page() {
   return (
     <main className="legal">
       <h1>Confidentialité</h1>
-      <p>Cette page concerne la pré-inscription, seule partie de Staffly ouverte aujourd’hui.</p>
+      <p>Cette page concerne la pré-inscription, seule partie de {NOM} ouverte aujourd’hui.</p>
       <h2>Qui est responsable</h2>
       <p>
         {legal
@@ -38,7 +39,7 @@ export default function Page() {
       </ul>
       <h2>Qui y a accès</h2>
       <p>
-        L’éditeur de Staffly et ses prestataires techniques : Supabase (base de données, hébergée dans
+        L’éditeur de {NOM} et ses prestataires techniques : Supabase (base de données, hébergée dans
         l’Union européenne), Brevo (envoi des e-mails) et Vercel (hébergement du site). Certains sont
         des sociétés américaines : un transfert hors de l’Union européenne est donc possible, encadré
         par leurs contrats de sous-traitance.

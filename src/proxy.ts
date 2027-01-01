@@ -1,7 +1,12 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { cookieOptions, getProduct } from "@/lib/config";
 
-/** Le navigateur n'exécute que les scripts marqués par ce jeton, renouvelé à chaque page. */
-export function proxy(request: NextRequest) {
+/**
+ * À chaque page : renouvelle la session si besoin, et limite les scripts
+ * à ceux qui portent un jeton changé à chaque visite.
+ */
+export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const policy = [
@@ -16,21 +21,37 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
   ].join("; ");
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("Content-Security-Policy", policy);
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const respond = () => {
+    const headers = new Headers(request.headers);
+    headers.set("Content-Security-Policy", policy);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = respond();
+
+  // Visiteur sans session : rien à renouveler, et aucun appel à Supabase.
+  if (request.cookies.getAll().some(({ name }) => name.startsWith("sb-"))) {
+    const product = getProduct();
+    if (product) {
+      const client = createServerClient(product.SUPABASE_URL, product.SUPABASE_PUBLISHABLE_KEY, {
+        cookieOptions: cookieOptions(product.SITE_URL),
+        cookies: {
+          getAll: () => request.cookies.getAll(),
+          setAll(list, headers) {
+            // La page de cette même visite doit déjà voir la nouvelle session.
+            for (const { name, value } of list) request.cookies.set(name, value);
+            response = respond();
+            for (const { name, value, options } of list) response.cookies.set(name, value, options);
+            for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+          },
+        },
+      });
+      await client.auth.getClaims();
+    }
+  }
   response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
 export const config = {
-  matcher: [
-    {
-      source: "/((?!api|_next/static|_next/image|favicon.ico|icon|apple-icon).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: "/((?!api|_next/static|_next/image|favicon.ico|icon|apple-icon).*)",
 };

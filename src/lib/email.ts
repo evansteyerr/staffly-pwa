@@ -1,14 +1,9 @@
 import "server-only";
-import type { LegalConfig, ServiceConfig } from "./config";
-import { confirmationEmail } from "./email-modeles";
-import type { Role } from "./preinscription";
+import type { ServiceConfig } from "./config";
+import type { Email } from "./email-modeles";
+import { NOM } from "./marque";
 
-export async function sendConfirmation(
-  config: ServiceConfig,
-  legal: LegalConfig,
-  message: { to: string; role: Role; confirmUrl: string; unsubscribeUrl: string },
-) {
-  const content = confirmationEmail({ ...message, editor: legal.LEGAL_NAME });
+export async function sendEmail(config: ServiceConfig, to: string, content: Email) {
   const response = await fetch(new URL("/v3/smtp/email", config.BREVO_API_URL), {
     method: "POST",
     headers: {
@@ -17,8 +12,8 @@ export async function sendConfirmation(
       accept: "application/json",
     },
     body: JSON.stringify({
-      sender: { name: "Staffly", email: config.EMAIL_FROM },
-      to: [{ email: message.to }],
+      sender: { name: NOM, email: config.EMAIL_FROM },
+      to: [{ email: to }],
       subject: content.subject,
       htmlContent: content.html,
       textContent: content.text,

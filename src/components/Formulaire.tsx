@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { preregister, type FormState } from "@/app/actions";
 import { TRADES, type Role } from "@/lib/preinscription";
+import { Checkbox, Choices, TextField } from "@/components/Champs";
+import { NOM } from "@/lib/marque";
 
 const initial: FormState = { status: "idle" };
 
@@ -11,7 +13,7 @@ const COPY = {
   candidat: {
     email: "Ton e-mail",
     city: "Ta ville",
-    consent: "J’accepte de recevoir un e-mail de Staffly à l’ouverture.",
+    consent: `J’accepte de recevoir un e-mail de ${NOM} à l’ouverture.`,
     submit: "Me prévenir de l’ouverture",
     invalid: "Il manque quelque chose. Regarde les champs en rouge.",
     sentTitle: "Regarde ta boîte mail",
@@ -21,7 +23,7 @@ const COPY = {
   etablissement: {
     email: "Votre e-mail",
     city: "Votre ville",
-    consent: "J’accepte de recevoir un e-mail de Staffly à l’ouverture.",
+    consent: `J’accepte de recevoir un e-mail de ${NOM} à l’ouverture.`,
     submit: "Me prévenir de l’ouverture",
     invalid: "Il manque quelque chose. Regardez les champs en rouge.",
     sentTitle: "Regardez votre boîte mail",
@@ -29,64 +31,6 @@ const COPY = {
     privacy: "Votre adresse sert uniquement à vous prévenir. Vous pouvez l’effacer à tout moment.",
   },
 } as const;
-
-function ErrorText({ id, children }: { id: string; children?: string }) {
-  return children ? (
-    <p id={id} className="mt-1.5 text-sm font-medium text-danger">
-      {children}
-    </p>
-  ) : null;
-}
-
-function TextField(props: {
-  name: string;
-  label: string;
-  type?: string;
-  autoComplete: string;
-  maxLength: number;
-  defaultValue?: string;
-  error?: string;
-}) {
-  const { name, label, error, ...input } = props;
-  return (
-    <div>
-      <label htmlFor={name} className="mb-1.5 block font-semibold">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${name}-erreur` : undefined}
-        className={`h-13 w-full rounded-xl border bg-ground px-3.5 text-base ${error ? "border-2 border-danger" : "border-field"}`}
-        {...input}
-      />
-      <ErrorText id={`${name}-erreur`}>{error}</ErrorText>
-    </div>
-  );
-}
-
-function Checkbox(props: { name: string; label: string; checked: boolean; error?: string }) {
-  const { name, label, checked, error } = props;
-  return (
-    <div>
-      <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          name={name}
-          required
-          defaultChecked={checked}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${name}-erreur` : undefined}
-          className="size-6 flex-none accent-primary"
-        />
-        <span>{label}</span>
-      </label>
-      <ErrorText id={`${name}-erreur`}>{error}</ErrorText>
-    </div>
-  );
-}
 
 export function Formulaire({ role, source }: { role: Role; source: string | null }) {
   const [state, action, pending] = useActionState(preregister, initial);
@@ -137,6 +81,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
 
       {role === "etablissement" && (
         <TextField
+          required
           name="establishmentName"
           label="Nom de l’établissement"
           autoComplete="organization"
@@ -146,6 +91,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
         />
       )}
       <TextField
+        required
         name="email"
         type="email"
         label={copy.email}
@@ -155,6 +101,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
         error={errors.email}
       />
       <TextField
+        required
         name="city"
         label={copy.city}
         autoComplete="address-level2"
@@ -164,34 +111,19 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
       />
 
       {role === "candidat" && (
-        <fieldset aria-describedby={errors.trade ? "trade-erreur" : undefined}>
-          <legend className="mb-1.5 font-semibold">Ton métier</legend>
-          <div className="flex flex-wrap gap-2">
-            {TRADES.map((trade) => (
-              <label
-                key={trade.value}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-field px-4 font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-              >
-                <input
-                  type="radio"
-                  name="trade"
-                  value={trade.value}
-                  required
-                  defaultChecked={values.trade === trade.value}
-                  data-erreur={errors.trade ? true : undefined}
-                  className="sr-only"
-                />
-                {trade.label}
-              </label>
-            ))}
-          </div>
-          <ErrorText id="trade-erreur">{errors.trade}</ErrorText>
-        </fieldset>
+        <Choices
+          name="trade"
+          legend="Ton métier"
+          options={TRADES.map((trade) => [trade.value, trade.label] as const)}
+          selected={values.trade}
+          error={errors.trade}
+        />
       )}
 
       <div className="flex flex-col gap-1">
         {role === "candidat" && (
           <Checkbox
+            required
             name="adult"
             label="J’ai 18 ans ou plus."
             checked={values.adult === "on"}
@@ -199,6 +131,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
           />
         )}
         <Checkbox
+          required
           name="consent"
           label={copy.consent}
           checked={values.consent === "on"}

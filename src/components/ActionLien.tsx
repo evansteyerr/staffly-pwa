@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { LinkState } from "@/app/actions";
+import { NOM } from "@/lib/marque";
 
 type Message = { title: string; text: string };
 
@@ -24,7 +25,7 @@ export function ActionLien(props: {
   return (
     <main className="mx-auto max-w-lg px-5 py-12">
       <Link href="/" className="font-display text-2xl font-extrabold text-primary">
-        Staffly
+        {NOM}
       </Link>
       <div aria-live="polite">
         <h1 className="mt-10 text-4xl">{message.title}</h1>
