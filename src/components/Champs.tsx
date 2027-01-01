@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 export function ErrorText({ id, children }: { id: string; children?: ReactNode }) {
   return children ? (
-    <p id={id} className="mt-1.5 text-sm font-medium text-danger">
+    <p id={id} className="mt-1.5 border-l-4 border-rouge pl-2 text-sm font-semibold">
       {children}
     </p>
   ) : null;
@@ -14,7 +14,7 @@ function describe(name: string, error?: string, hint?: string) {
   return { "aria-invalid": error ? true : undefined, "aria-describedby": ids || undefined } as const;
 }
 const box = (error?: string) =>
-  `w-full rounded-lg border bg-white px-3.5 text-base ${error ? "border-2 border-danger" : "border-field"}`;
+  `w-full rounded-lg border bg-white px-3.5 text-base ${error ? "border-2 border-rouge" : "border-field"}`;
 
 type Common = { name: string; label: string; error?: string; hint?: string };
 
@@ -67,7 +67,7 @@ export function Checkbox({ name, label, checked, error, required }: {
           required={required}
           defaultChecked={checked}
           {...describe(name, error)}
-          className="size-6 flex-none accent-vert"
+          className="size-6 flex-none accent-bleu"
         />
         <span>{label}</span>
       </label>
@@ -93,7 +93,7 @@ export function Choices({ name, legend, options, selected, error, type = "radio"
         {options.map(([value, label]) => (
           <label
             key={value}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-field px-3.5 has-checked:border-vert has-checked:bg-vert-clair has-checked:text-vert has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-vert"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-field px-3.5 has-checked:border-bleu has-checked:bg-bleu has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-bleu"
           >
             <input
               type={type}
@@ -115,8 +115,8 @@ export function Choices({ name, legend, options, selected, error, type = "radio"
 export function Notice({ tone = "soft", children }: { tone?: "soft" | "danger" | "ok"; children: ReactNode }) {
   const tones = {
     soft: "bg-soft",
-    danger: "border border-danger text-danger",
-    ok: "bg-vert-clair",
+    danger: "border-l-[5px] border-rouge bg-rouge-clair",
+    ok: "bg-bleu-clair",
   };
   return (
     <div role={tone === "danger" ? "alert" : "status"} className={`rounded-lg p-4 ${tones[tone]}`}>

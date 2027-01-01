@@ -1,8 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { NOM } from "@/lib/marque";
 
-/** Initiale du nom sur fond vert : suit tout seul un changement de nom. */
-export function drawIcon(size: number) {
+/** Initiale du nom jaune sur fond bleu : suit tout seul un changement de nom. */
+const font = readFile(join(process.cwd(), "node_modules/@fontsource/figtree/files/figtree-latin-800-normal.woff"));
+
+export async function drawIcon(size: number) {
   return new ImageResponse(
     (
       <div
@@ -12,15 +16,16 @@ export function drawIcon(size: number) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0b6b47",
-          color: "#ffffff",
+          background: "#14307a",
+          color: "#ffc82e",
           fontSize: size * 0.6,
-          fontWeight: 700,
+          fontWeight: 800,
+          fontFamily: "Figtree",
         }}
       >
         {NOM[0]}
       </div>
     ),
-    { width: size, height: size },
+    { width: size, height: size, fonts: [{ name: "Figtree", data: await font, weight: 800 }] },
   );
 }

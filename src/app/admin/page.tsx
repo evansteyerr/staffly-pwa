@@ -68,7 +68,7 @@ export default async function Page() {
           <li key={job.id} className="rounded-lg border border-line p-5">
             <h3 className="text-xl font-bold">{job.skill}, {job.establishment}</h3>
             <p className="my-2">Mots repérés : {job.terms.map((term) => `« ${term} »`).join(", ")}</p>
-            <Link href={`/offres/${job.id}`} className="mb-2 inline-flex min-h-11 items-center text-vert underline">Lire l’offre</Link>
+            <Link href={`/offres/${job.id}`} className="mb-2 inline-flex min-h-11 items-center text-bleu underline">Lire l’offre</Link>
             <BoutonAction run={closeJob.bind(null, job.id, "retiree")} label="Retirer l’offre" confirm="L’offre disparaît et les candidats en attente reçoivent un refus poli." />
           </li>
         ))}

@@ -10,7 +10,7 @@ export function Supprimer() {
     <form action={action} className="flex flex-col gap-3">
       <Checkbox name="confirmation" label="Je veux supprimer ce compte pour toujours." />
       {state.status === "failed" && <Notice tone="danger">{state.message}</Notice>}
-      <button disabled={pending} className="button border-2 border-danger text-danger">{pending ? "Un instant…" : "Supprimer le compte"}</button>
+      <button disabled={pending} className="button secondaire">{pending ? "Un instant…" : "Supprimer le compte"}</button>
     </form>
   );
 }

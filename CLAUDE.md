@@ -45,9 +45,8 @@ RLS sont testées, et ce qui manque a été listé franchement.
 L'appli ne doit pas avoir l'air générée par IA.
 
 - Staffly est nationale : aucune ville, région ou référence à la mer dans les textes, le design ou le logo.
-- Ne pas coder le design avant que l'utilisateur ait choisi une direction visuelle.
-- Nouvelle direction en cours de validation (« le coup de feu ») : voir docs/PLAN.md.
-- Une seule couleur forte, une typo choisie, jamais la police par défaut.
+- Montrer un changement de direction visuelle avant de l'appliquer partout.
+- Direction validée : « le coup de feu », détaillée dans docs/PLAN.md. Une seule police, Figtree. Chaque couleur garde son rôle. Pas de marinière.
 - Pas de dégradés violets, d'emojis, de cartes arrondies identiques partout, ni d'icônes décoratives.
 - Textes courts, comme un restaurateur parle. Pas de slogans creux.
 - Aucun faux avis, faux chiffre ou faux profil.

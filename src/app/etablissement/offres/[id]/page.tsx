@@ -4,9 +4,10 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { closeJob, moveApplication } from "@/app/actions-offres";
 import { BoutonAction } from "@/components/BoutonAction";
+import { Notice } from "@/components/Champs";
 import { Ecran } from "@/components/Navigation";
-import { Etiquette } from "@/components/Offre";
-import { CANDIDATURE, moment, OFFRE, pay, period, phone } from "@/lib/affichage";
+import { Etiquette, FamilleNom } from "@/components/Offre";
+import { CANDIDATURE, moment, OFFRE, pay, period, phone, soon, today } from "@/lib/affichage";
 import { EXPERIENCES } from "@/lib/metiers";
 import { callAsUser, requireRole } from "@/lib/session";
 import type { ApplicationStatus, JobDetail, ReceivedApplication } from "@/lib/types";
@@ -29,14 +30,23 @@ export default async function Page({ params }: PageProps<"/etablissement/offres/
   if (!job?.mine) notFound();
   if (job.status === "brouillon") redirect(`/etablissement/offres/nouvelle?brouillon=${id}`);
   const applications = await callAsUser<ReceivedApplication[]>("job_applications", { p_job: id });
+  const waiting = applications.filter(({ status }) => ["envoyee", "vue"].includes(status)).length;
   const kept = applications.some(({ status }) => status === "retenue");
 
   return (
     <Ecran current="offres" back={["/etablissement", "Annonces"]} title={job.skill} intro={`${period(job)}, ${pay(job)}`}>
       <Vues ids={applications.filter(({ status }) => status === "envoyee").map((item) => item.id)} />
+      {job.status === "publiee" && waiting > 0 && job.startsOn <= today(2) && (
+        <div className="mb-4">
+          <Notice tone="danger">
+            <strong>{waiting === 1 ? "1 candidat attend une réponse." : `${waiting} candidats attendent une réponse.`}</strong>
+            <br />Le travail commence {soon(job.startsOn)}.
+          </Notice>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4">
         <Etiquette active={job.status === "publiee"}>{OFFRE[job.status]}</Etiquette>
-        <Link href={`/offres/${id}`} className="inline-flex min-h-11 items-center text-vert underline">Voir l’offre</Link>
+        <Link href={`/offres/${id}`} className="inline-flex min-h-11 items-center text-bleu underline">Voir l’offre</Link>
       </div>
       {applications.length === 0 && (
         <p className="mt-6 rounded-lg bg-soft p-6">Aucune candidature pour l’instant. Vous recevrez un e-mail à la première.</p>
@@ -84,11 +94,13 @@ function Candidature({ item }: { item: ReceivedApplication }) {
       {item.city && item.experience && (
         <p className="mt-1">{item.city}, {item.experience === "debutant" ? "débute" : `${EXPERIENCES[item.experience]} d’expérience`}</p>
       )}
-      {item.skills.length > 0 && <p className="text-muted">{item.skills.join(", ")}</p>}
+      {item.skills.length > 0 && (
+        <p className="mt-1 flex flex-wrap gap-x-3">{item.skills.map((skill) => <FamilleNom key={skill} skill={skill}>{skill}</FamilleNom>)}</p>
+      )}
       {item.about && <p className="mt-3 whitespace-pre-line">{item.about}</p>}
       {item.message && <p className="mt-3 rounded-lg bg-soft p-3 whitespace-pre-line">{item.message}</p>}
-      {item.phone && <p className="mt-3"><strong>Téléphone :</strong> <a href={`tel:${item.phone}`} className="text-vert underline">{phone(item.phone)}</a></p>}
-      {item.email && <p className="mt-1 break-words"><strong>E-mail :</strong> <a href={`mailto:${item.email}`} className="text-vert underline">{item.email}</a></p>}
+      {item.phone && <p className="mt-3"><strong>Téléphone :</strong> <a href={`tel:${item.phone}`} className="text-bleu underline">{phone(item.phone)}</a></p>}
+      {item.email && <p className="mt-1 break-words"><strong>E-mail :</strong> <a href={`mailto:${item.email}`} className="text-bleu underline">{item.email}</a></p>}
       {["contactee", "entretien", "retenue"].includes(status) && (
         <Link href={`/messages/${id}`} className="button secondaire mt-3">Écrire un message</Link>
       )}

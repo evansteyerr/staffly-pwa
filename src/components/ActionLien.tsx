@@ -23,21 +23,24 @@ export function ActionLien(props: {
   const finished = state.status === "done" || state.status === "expired";
 
   return (
-    <main className="mx-auto max-w-lg px-5 py-12">
-      <Link href="/" className="text-xl font-bold text-vert">
-        {NOM}
-      </Link>
+    <main>
+      <div className="bg-bleu">
+        <Link href="/" className="mx-auto flex min-h-14 max-w-lg items-center px-4 text-xl font-extrabold text-jaune">
+          {NOM}
+        </Link>
+      </div>
+      <div className="mx-auto max-w-lg px-4 py-6">
       <div aria-live="polite">
-        <h1 className="mt-8 text-2xl">{message.title}</h1>
+        <h1 className="text-3xl">{message.title}</h1>
         <p className="mt-4 text-lg">{message.text}</p>
         {state.status === "failed" && (
-          <p className="mt-4 rounded-lg border border-danger p-4 text-danger">
+          <p className="mt-4 rounded-lg border-l-[5px] border-rouge bg-rouge-clair p-4">
             Un problème technique nous en empêche. Merci de réessayer dans une minute.
           </p>
         )}
       </div>
       {finished ? (
-        <Link href="/" className="button mt-8 border border-field">
+        <Link href="/" className="button mt-8 secondaire">
           Retour à l’accueil
         </Link>
       ) : (
@@ -47,6 +50,7 @@ export function ActionLien(props: {
           </button>
         </form>
       )}
+      </div>
     </main>
   );
 }

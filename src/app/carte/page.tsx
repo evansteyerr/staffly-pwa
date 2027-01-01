@@ -15,15 +15,17 @@ export default async function Page({ searchParams }: PageProps<"/carte">) {
   return (
     <div data-plein className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] flex-col md:h-dvh">
       <Navigation current="carte" />
-      <Recherche path="/carte" params={params} />
-      <main className="relative min-h-0 flex-1">
+      <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">Carte des offres</h1>
+        <Recherche path="/carte" params={params} />
+        <div className="relative min-h-0 flex-1">
         {placed === 0 && (
           <p className="absolute inset-x-4 top-4 z-10 mx-auto max-w-sm rounded-lg border border-line bg-white p-3 text-center">
             Aucune offre sur la carte avec ces filtres.
           </p>
         )}
         <Plan jobs={jobs} canSave={canSave} photos={photosUrl()} />
+        </div>
       </main>
     </div>
   );

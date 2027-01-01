@@ -22,7 +22,7 @@ export default async function Page() {
             : "Rien pour l’instant. Contactez un candidat depuis votre annonce pour lui écrire."}
         </p>
       )}
-      <ul className="-mx-4 divide-y divide-line border-y border-line empty:hidden">
+      <ul className="-mx-4 -mt-5 divide-y divide-line border-b border-line empty:hidden">
         {conversations.map(({ id, job, firstName, lastBody, lastAt, unread }) => (
           <li key={id}>
             <Link href={`/messages/${id}`} className="block px-4 py-3.5 hover:bg-soft">
@@ -32,7 +32,7 @@ export default async function Page() {
               </div>
               <p className="text-sm text-muted">{job?.skill}</p>
               <p className={`truncate ${unread ? "font-bold" : ""}`}>
-                {unread > 0 && <span className="text-vert">{unread} à lire : </span>}
+                {unread > 0 && <><span className="mr-1.5 inline-block size-2.5 rounded-full bg-rouge" />{unread} à lire : </>}
                 {lastBody ?? "Pas encore de message"}
               </p>
             </Link>

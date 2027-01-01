@@ -50,7 +50,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
 
   if (state.status === "sent") {
     return (
-      <div ref={result} tabIndex={-1} className="rounded-lg bg-vert-clair p-5 outline-none">
+      <div ref={result} tabIndex={-1} className="rounded-lg bg-bleu-clair p-5 outline-none">
         <p className="text-2xl font-bold">{copy.sentTitle}</p>
         <p className="mt-2">{copy.sent}</p>
       </div>
@@ -73,7 +73,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
           ref={result}
           tabIndex={-1}
           role="alert"
-          className="rounded-lg border border-danger p-4 text-danger outline-none"
+          className="rounded-lg border-l-[5px] border-rouge bg-rouge-clair p-4 outline-none"
         >
           {state.status === "failed" ? state.message : copy.invalid}
         </div>
@@ -144,7 +144,7 @@ export function Formulaire({ role, source }: { role: Role; source: string | null
       </button>
       <p className="text-sm text-muted">
         {copy.privacy}{" "}
-        <Link href="/confidentialite" className="text-vert underline">
+        <Link href="/confidentialite" className="text-bleu underline">
           En savoir plus
         </Link>
       </p>

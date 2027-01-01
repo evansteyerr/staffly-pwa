@@ -61,3 +61,6 @@ export const serviceTotal = (job: Pick<Job, "contract" | "payUnit" | "payAmount"
     : null;
 export const replyDelay = (hours: number) =>
   hours < 1 ? "moins d’une heure" : hours < 24 ? `${Math.ceil(hours)} h` : `${Math.ceil(hours / 24)} jour${hours > 24 ? "s" : ""}`;
+/** « aujourd’hui », « demain », « après-demain », sinon la date. */
+export const soon = (date: string) =>
+  ["aujourd’hui", "demain", "après-demain"].find((_, index) => today(index) === date) ?? `le ${day(date)}`;

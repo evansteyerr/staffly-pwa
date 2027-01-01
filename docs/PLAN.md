@@ -151,8 +151,7 @@ offre urgente, « Republier », horaires en boutons, total estimé d'un extra, d
 
 Décisions prises :
 - Staffly est nationale (décision du 1er janvier 2027, l'emporte sur la spec) : aucune ville ni région dans les textes, le design ou le logo. La ville est celle que la personne choisit.
-- Design : fond blanc, un vert, une police (Public Sans), menu en bas sur téléphone. Pas de thème sombre.
-- Direction demandée ensuite, **pas encore appliquée** (3 écrans à valider d'abord) : « le coup de feu ». Bleu #14307A (en-têtes, navigation active), jaune #FFC82E (bouton principal, Urgent, étiquette prix), rouge #E4473A (alertes et non lus seulement), titres en Bricolage Grotesque, texte en Public Sans, une couleur par famille de métiers.
+- Design « le coup de feu » (validé) : fond blanc, pas de thème sombre, Figtree partout (gras pour titres et salaires). Bleu #14307A : en-têtes, navigation active. Jaune #FFC82E : bouton principal et étiquette prix. Rouge #E4473A : alertes et messages non lus seulement, jamais pour du texte. Urgent : fond bleu, texte jaune. Une couleur par famille de métiers, toujours avec son nom. Pas de marinière.
 - Urgent : début aujourd'hui, demain ou après-demain. L'offre passe devant, puis l'étiquette disparaît seule.
 - Total d'un extra : heures payées × salaire brut, arrondi à l'euro, hors congés payés.
 - Délai de réponse : médiane sur 6 mois, à partir de 5 candidatures. Une candidature ignorée plus de 7 jours compte contre l'établissement. Sinon, rien ne s'affiche. Un refus envoyé à la fermeture de l'offre compte comme une réponse.

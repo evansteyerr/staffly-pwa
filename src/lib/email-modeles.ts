@@ -43,16 +43,16 @@ function layout(input: {
   return {
     subject: subject.replace(/\s+/g, " "),
     text: `${text.filter(Boolean).join("\n\n")}\n`,
-    html: `<!doctype html><html lang="fr"><body style="margin:0;background:#f3f5f4;font-family:Arial,sans-serif;color:#1b1f1d">
+    html: `<!doctype html><html lang="fr"><body style="margin:0;background:#f1f3f8;font-family:Figtree,Arial,sans-serif;color:#131a2e">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-<p style="font-size:22px;font-weight:bold;color:#0b6b47;margin:0 0 20px">${NOM}</p>
+<p style="font-size:22px;font-weight:bold;color:#14307a;margin:0 0 20px">${NOM}</p>
 <div style="background:#ffffff;border-radius:8px;padding:28px 24px">
 <h1 style="font-size:26px;margin:0 0 12px">${escape(title)}</h1>
 <p style="font-size:16px;line-height:1.5;margin:0">${escape(body)}</p>
-${button ? `<a href="${escape(button.url)}" style="display:inline-block;background:#0b6b47;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;padding:15px 22px;border-radius:8px;margin:24px 0 0">${escape(button.label)}</a>` : ""}
-${note ? `<p style="font-size:14px;line-height:1.5;color:#5b635f;margin:24px 0 0">${escape(note)}</p>` : ""}
+${button ? `<a href="${escape(button.url)}" style="display:inline-block;background:#ffc82e;color:#14307a;font-weight:bold;font-size:16px;text-decoration:none;padding:15px 22px;border-radius:8px;margin:24px 0 0">${escape(button.label)}</a>` : ""}
+${note ? `<p style="font-size:14px;line-height:1.5;color:#59617a;margin:24px 0 0">${escape(note)}</p>` : ""}
 </div>
-<p style="font-size:13px;color:#5b635f;margin:20px 0 0">${escape(signature)}.${footer ? ` <a href="${escape(footer.url)}" style="color:#0b6b47">${escape(footer.label)}</a>` : ""}</p>
+<p style="font-size:13px;color:#59617a;margin:20px 0 0">${escape(signature)}.${footer ? ` <a href="${escape(footer.url)}" style="color:#14307a">${escape(footer.label)}</a>` : ""}</p>
 </div></body></html>`,
   };
 }

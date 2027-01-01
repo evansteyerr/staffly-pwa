@@ -19,7 +19,7 @@ export default async function Page() {
       {applications.length === 0 && (
         <div className="rounded-lg bg-soft p-6">
           <p>Tu n’as pas encore postulé.</p>
-          <Link href="/offres" className="button mt-4 bg-vert-clair">Voir les offres</Link>
+          <Link href="/offres" className="button mt-4 principal">Voir les offres</Link>
         </div>
       )}
       <ul className="flex flex-col gap-4">
@@ -40,7 +40,7 @@ export default async function Page() {
               <Link href={`/messages/${id}`} className="button principal mt-4">Écrire</Link>
             )}
             {address && <p className="mt-3"><strong>Adresse :</strong> {address}</p>}
-            {phone && <p><strong>Téléphone :</strong> <a href={`tel:${phone}`} className="text-vert underline">{formatPhone(phone)}</a></p>}
+            {phone && <p><strong>Téléphone :</strong> <a href={`tel:${phone}`} className="text-bleu underline">{formatPhone(phone)}</a></p>}
             {status === "retenue" && (
               <p className="mt-3 rounded-lg bg-soft p-3">
                 Avant de commencer, demande ton contrat écrit. C’est l’établissement qui te déclare et te paie.

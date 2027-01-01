@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Plan } from "@/components/Plan";
 import { Favori } from "@/components/Favori";
 import { Icone } from "@/components/Icones";
-import { avantages, Photo, place, Urgent } from "@/components/Offre";
+import { avantages, FamilleNom, Photo, place, Prix, Urgent } from "@/components/Offre";
 import { CANDIDATURE, hours, pay, period, replyDelay, serviceTotal, shortPay } from "@/lib/affichage";
 import { CONTRATS } from "@/lib/metiers";
 import { callAsUser, currentContext, currentUser } from "@/lib/session";
@@ -33,6 +33,7 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
   const context = await currentContext();
   const suite = `/offres/${job.id}`;
   const total = serviceTotal(job);
+  const canApply = job.open && !job.mine && !job.application && context?.role !== "etablissement";
   const rows: [string, React.ReactNode][] = [
     ["Contrat", CONTRATS[job.contract]],
     ["Quand", period(job)],
@@ -52,20 +53,20 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
   ];
   return (
     <main data-plein className="mx-auto max-w-2xl pb-24">
-      <div className="relative">
-        <Photo job={job} className={job.photo ? "h-60 sm:h-80" : "h-28"} sizes="(min-width: 672px) 672px, 100vw" />
-        <div className="absolute inset-x-3 top-3 flex justify-between">
-          <Link href={job.mine ? `/etablissement/offres/${job.id}` : "/offres"} aria-label="Retour" className="inline-flex size-11 items-center justify-center rounded-full bg-white">
-            <Icone name="retour" />
-          </Link>
-          {!job.mine && <Favori job={job.id} name={job.skill} on={job.favorite} canSave={context?.role === "candidat"} />}
-        </div>
+      <div className="flex items-center justify-between bg-bleu px-1.5 py-1 text-white">
+        <Link href={job.mine ? `/etablissement/offres/${job.id}` : "/offres"} aria-label="Retour" className="inline-flex size-11 flex-none items-center justify-center">
+          <Icone name="retour" />
+        </Link>
+        <p className="truncate font-bold">{job.establishment}</p>
+        {job.mine ? <span className="size-11" /> : <Favori onBlue job={job.id} name={job.skill} on={job.favorite} canSave={context?.role === "candidat"} />}
       </div>
+      {job.photo && <Photo job={job} className="h-48 sm:h-80" sizes="(min-width: 672px) 672px, 100vw" />}
+      <Prix job={job} large />
       <div className="px-4 py-5">
-        {job.urgent && <p className="mb-2"><Urgent /></p>}
-        <h1 className="text-2xl">{job.skill}</h1>
-        <p className="mt-1">{job.establishment}{job.cuisine && <span className="text-muted">, {job.cuisine}</span>}</p>
-        <p className="mt-3 text-xl font-bold">{pay(job)}</p>
+        {job.urgent && <div className="mb-2"><Urgent job={job} /></div>}
+        <FamilleNom skill={job.skillId} />
+        <h1 className="text-3xl">{job.skill}</h1>
+        <p className="mt-1">{place(job)}{job.cuisine && <span className="text-muted">, {job.cuisine}</span>}</p>
         {job.replyHours !== null && <p className="mt-1 text-muted">Répond le plus souvent en {replyDelay(Number(job.replyHours))}</p>}
         <dl className="mt-5 border-t border-line">
           {rows.filter(([, value]) => value).map(([name, value]) => (
@@ -95,10 +96,9 @@ export default async function Page({ params }: PageProps<"/offres/[id]">) {
       </div>
       <div className="bas fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white">
         <div className="mx-auto flex max-w-2xl items-center gap-4 px-4 py-3">
-          <p className="flex-none leading-tight">
-            <span className="block text-lg font-bold">{shortPay(job)}</span>
-            <span className="text-sm text-muted">{job.payUnit === "heure" ? "brut" : "brut par mois"}</span>
-          </p>
+          {canApply && (
+            <p className="flex-none text-[15px] leading-tight text-muted">{context ? <>2 touches,<br />sans CV</> : "Sans CV"}</p>
+          )}
           {job.mine ? (
             <Link href={`/etablissement/offres/${job.id}`} className="button principal">Voir les candidats</Link>
           ) : job.application ? (

@@ -35,7 +35,7 @@ export default async function Page() {
       current="profil" title={context.firstName}
       intro={candidate && `${candidate.city}, ${candidate.experience === "debutant" ? "débutant" : `${EXPERIENCES[candidate.experience]} d’expérience`}`}
     >
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="-mt-5 divide-y divide-line border-b border-line">
         {links.map(([href, label]) => (
           <li key={href}><Link href={href} className="flex min-h-14 items-center font-medium hover:bg-soft">{label}</Link></li>
         ))}

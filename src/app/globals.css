@@ -4,17 +4,23 @@
   color-scheme: light;
 }
 
-/* Un fond blanc, des gris, et une seule couleur : le vert, réservé à ce qui se touche. */
+/*
+ * « Le coup de feu » : chaque couleur a un rôle.
+ * Bleu : en-têtes, navigation active, liens. Jaune : bouton principal et étiquette prix.
+ * Rouge : alertes et messages non lus, jamais pour du texte (trop peu lisible sur blanc).
+ */
 @theme {
-  --color-ink: #1b1f1d;
-  --color-muted: #5b635f;
-  --color-line: #dfe3e1;
-  --color-field: #848c88;
-  --color-soft: #f3f5f4;
-  --color-vert: #0b6b47;
-  --color-vert-clair: #e5f1ec;
-  --color-danger: #b3261e;
-  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --color-ink: #131a2e;
+  --color-muted: #59617a;
+  --color-line: #d5dae6;
+  --color-field: #8088a0;
+  --color-soft: #f1f3f8;
+  --color-bleu: #14307a;
+  --color-bleu-clair: #e6ebf8;
+  --color-jaune: #ffc82e;
+  --color-rouge: #e4473a;
+  --color-rouge-clair: #fdf0ee;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
 }
 
 @layer base {
@@ -26,12 +32,15 @@
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    line-height: 1.25;
+    font-weight: 800;
+    line-height: 1.15;
   }
   :focus-visible {
-    outline: 3px solid var(--color-vert);
+    outline: 3px solid var(--color-bleu);
     outline-offset: 2px;
+  }
+  .bg-bleu :focus-visible {
+    outline-color: var(--color-jaune);
   }
 }
 
@@ -40,25 +49,27 @@
     @apply inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg px-5 text-center font-semibold disabled:cursor-wait disabled:opacity-60;
   }
   .principal {
-    @apply bg-vert text-white;
+    @apply bg-jaune font-bold text-bleu;
   }
   .secondaire {
-    @apply border border-field bg-white;
+    @apply border-[1.5px] border-bleu bg-white text-bleu;
   }
   .lien {
-    @apply font-semibold text-vert underline;
+    @apply font-semibold text-bleu underline;
   }
   .puce {
-    @apply inline-flex min-h-11 flex-none cursor-pointer items-center rounded-full border border-field px-4 text-[15px] whitespace-nowrap;
+    @apply inline-flex min-h-11 flex-none cursor-pointer items-center rounded-lg border border-field px-3.5 text-[15px] whitespace-nowrap;
   }
   .puce-active {
-    @apply border-vert bg-vert-clair font-semibold text-vert;
+    @apply border-bleu bg-bleu font-semibold text-white;
   }
   .legal {
-    @apply mx-auto max-w-2xl px-4 py-8;
+    @apply mx-auto max-w-2xl px-4 pb-8;
   }
   .legal h1 {
-    @apply mb-5 text-2xl;
+    @apply mb-6 bg-bleu py-5 text-3xl text-white;
+    /* Prolonge le bandeau jusqu'aux bords de l'écran, sans débordement. */
+    border-image: conic-gradient(var(--color-bleu) 0 0) fill 0 / 0 / 0 100vw;
   }
   .legal h2 {
     @apply mt-7 mb-2 text-lg;
@@ -71,7 +82,7 @@
     @apply list-disc pl-5;
   }
   .legal a {
-    @apply text-vert underline;
+    @apply text-bleu underline;
   }
   /* Défilement horizontal des filtres, sans barre visible. */
   .defile {
@@ -82,10 +93,23 @@
     @apply flex items-center justify-center;
   }
   .prix {
-    @apply rounded-full border border-field bg-white px-2.5 py-1 text-[13px] font-bold whitespace-nowrap text-ink;
+    @apply rounded border border-bleu bg-jaune px-2 py-1 text-sm font-extrabold whitespace-nowrap text-bleu;
   }
   .prix[data-choisi] {
-    @apply border-vert bg-vert text-white;
+    @apply bg-bleu text-jaune;
+  }
+  /* Une couleur par famille de métiers, toujours écrite à côté de son nom. */
+  .famille-salle {
+    --famille: #1e7a4f;
+  }
+  .famille-cuisine {
+    --famille: #a34a12;
+  }
+  .famille-bar {
+    --famille: #8a2a64;
+  }
+  .famille-hotel {
+    --famille: #0a6f84;
   }
   .leaflet-container {
     font-family: var(--font-sans);
@@ -111,10 +135,10 @@
   background: var(--color-line);
 }
 .progression::-webkit-progress-value {
-  background: var(--color-vert);
+  background: var(--color-bleu);
 }
 .progression::-moz-progress-bar {
-  background: var(--color-vert);
+  background: var(--color-bleu);
 }
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);

@@ -2,9 +2,10 @@
 
 export default function ErrorPage() {
   return (
-    <main className="mx-auto max-w-lg px-5 py-16">
-      <h1 className="text-2xl">Un problème technique est survenu</h1>
-      <p className="mt-4 text-lg">Ce n’est pas de votre fait. Rechargez la page dans un instant.</p>
+    <main>
+      <div className="bg-bleu text-white"><h1 className="mx-auto max-w-lg px-4 py-6 text-3xl">Un problème technique est survenu</h1></div>
+      <div className="mx-auto max-w-lg px-4 py-6">
+      <p className=" text-lg">Ce n’est pas de votre fait. Rechargez la page dans un instant.</p>
       <button
         type="button"
         onClick={() => window.location.reload()}
@@ -12,6 +13,7 @@ export default function ErrorPage() {
       >
         Recharger la page
       </button>
+      </div>
     </main>
   );
 }

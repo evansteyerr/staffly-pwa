@@ -17,7 +17,7 @@ const COPY = {
     closed: "Les inscriptions ouvrent très bientôt. Reviens dans quelques jours.",
   },
   etablissement: {
-    title: "Il vous manque quelqu’un en salle ou en cuisine ?",
+    title: "Il vous manque quelqu’un en salle ou en cuisine ?",
     intro:
       "Nous ouvrons bientôt. Laissez votre e-mail, nous vous prévenons.",
     points: [
@@ -35,10 +35,12 @@ export function PagePreinscription({ role, source }: { role: Role; source: strin
   const query = source ? `?source=${source}` : "";
   return (
     <main>
-      <div className="mx-auto max-w-5xl px-4 pt-5">
-        <p className="text-xl font-bold text-vert">{NOM}</p>
-        <h1 className="mt-6 max-w-xl text-3xl">{copy.title}</h1>
-        <p className="mt-3 max-w-xl text-muted">{copy.intro}</p>
+      <div className="bg-bleu text-white">
+        <div className="mx-auto max-w-5xl px-4 pt-5 pb-7">
+          <p className="text-xl font-extrabold text-jaune">{NOM}</p>
+          <h1 className="mt-6 max-w-xl text-4xl">{copy.title}</h1>
+          <p className="mt-3 max-w-xl text-lg">{copy.intro}</p>
+        </div>
       </div>
 
       <div className="mx-auto grid max-w-5xl gap-10 px-4 py-8 md:grid-cols-2 md:gap-16 md:py-12">
@@ -54,7 +56,7 @@ export function PagePreinscription({ role, source }: { role: Role; source: strin
                 key={value}
                 href={href}
                 aria-current={value === role ? "page" : undefined}
-                className={`button px-2 ${value === role ? "principal" : "secondaire"}`}
+                className={`button px-2 ${value === role ? "bg-bleu text-white" : "secondaire"}`}
               >
                 {label}
               </Link>

@@ -35,8 +35,8 @@ export function Connexion({ suite }: { suite: string | null }) {
         {pending ? "Envoi en cours…" : "Recevoir mon lien"}
       </button>
       <p className="text-sm text-muted">
-        Continuer, c’est accepter les <Link href="/conditions" className="text-vert underline">conditions d’utilisation</Link>.
-        La page <Link href="/confidentialite" className="text-vert underline">confidentialité</Link> explique
+        Continuer, c’est accepter les <Link href="/conditions" className="text-bleu underline">conditions d’utilisation</Link>.
+        La page <Link href="/confidentialite" className="text-bleu underline">confidentialité</Link> explique
         l’usage des données.
       </p>
     </form>

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import "@fontsource-variable/public-sans/index.css";
+import "@fontsource-variable/figtree/index.css";
 import { siteUrl } from "@/lib/config";
 import "./globals.css";
 import { NOM } from "@/lib/marque";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#14307a",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

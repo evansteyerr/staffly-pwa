@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/Champs";
 import { Ecran } from "@/components/Navigation";
-import { Etiquette, Urgent } from "@/components/Offre";
+import { Etiquette } from "@/components/Offre";
 import { OFFRE, pay, period } from "@/lib/affichage";
 import { callAsUser, requireRole } from "@/lib/session";
 import type { MyJob } from "@/lib/types";
@@ -53,14 +53,16 @@ export default async function Page({ searchParams }: PageProps<"/etablissement">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-[17px]">{job.skill}</h2>
                 <span className="flex flex-none gap-1.5">
-                  {job.status === "publiee" && job.urgent && <Urgent />}
+                  {job.status === "publiee" && job.urgent && <span className="rounded bg-bleu px-2 py-0.5 text-sm font-bold text-jaune">Urgent</span>}
                   <Etiquette active={job.status === "publiee"}>{OFFRE[job.status]}</Etiquette>
                 </span>
               </div>
               <p className="text-[15px] text-muted">{period(job)}, {pay(job)}</p>
               {job.status !== "brouillon" && (
                 <p className="mt-1">
-                  {people(job)}{job.unseen > 0 && <strong className="text-vert">, {job.unseen} à lire</strong>}
+                  {people(job)}{job.unseen > 0 && (
+                    <strong>, {job.unseen} à lire <span className="ml-0.5 inline-block size-2.5 rounded-full bg-rouge" /></strong>
+                  )}
                 </p>
               )}
             </Link>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Navigation } from "@/components/Navigation";
 import { CarteOffre } from "@/components/Offre";
 import { Recherche } from "@/components/Recherche";
@@ -16,18 +15,15 @@ export default async function Page({ searchParams }: PageProps<"/offres">) {
   const { jobs, params, point } = await search(await searchParams);
   const canSave = (await currentContext())?.role === "candidat";
   const filtered = Object.keys(params).length > 0;
+  const count = jobs.length === 0 ? "Aucune offre" : jobs.length === 1 ? "1 offre" : `${jobs.length} offres`;
+  const where = params.lieu ? ` à ${params.lieu}` : params.autour ? " autour de toi" : "";
   return (
     <>
       <Navigation current="offres" />
-      <div className="sticky top-0 z-10"><Recherche path="/offres" params={params} /></div>
-      <main className="mx-auto max-w-5xl px-4 py-4">
-        <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h1 className="text-lg">
-            {jobs.length === 0 ? "Aucune offre" : jobs.length === 1 ? "1 offre" : `${jobs.length} offres`}
-            {point && <span className="font-normal text-muted"> à moins de 30 km</span>}
-          </h1>
-          {filtered && <Link href="/offres" className="lien inline-flex min-h-11 items-center text-[15px]">Tout effacer</Link>}
-        </div>
+      <main>
+        <Recherche path="/offres" params={params} title={count + where} />
+        <div className="mx-auto max-w-5xl px-4 pt-1 pb-6">
+          {point && jobs.length > 0 && <p className="mb-2 text-[15px] text-muted">À moins de 30 km.</p>}
         {jobs.length > 0 ? (
           <ul className="grid gap-3 md:grid-cols-2">
             {jobs.map((job) => <CarteOffre key={job.id} job={job} canSave={canSave} />)}
@@ -37,6 +33,7 @@ export default async function Page({ searchParams }: PageProps<"/offres">) {
             {filtered ? "Enlève un filtre ou essaie une autre ville." : "Rien pour l’instant. Crée ton profil pour postuler dès la première offre."}
           </p>
         )}
+        </div>
       </main>
     </>
   );

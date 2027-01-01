@@ -30,7 +30,7 @@ export function PhotoEtablissement({ name, photo, base }: { name: string; photo:
       {(state.status === "failed" || unreadable) && (
         <Notice tone="danger">{unreadable ? "Ce fichier n’est pas une photo lisible. Essayez en JPEG ou PNG." : state.message}</Notice>
       )}
-      <label className={`button secondaire has-focus-visible:outline-3 has-focus-visible:outline-vert ${pending ? "opacity-60" : ""}`}>
+      <label className={`button secondaire has-focus-visible:outline-3 has-focus-visible:outline-bleu ${pending ? "opacity-60" : ""}`}>
         {pending ? "Envoi…" : photo ? "Changer la photo" : "Ajouter une photo"}
         <input
           type="file" accept="image/*" disabled={pending} className="sr-only"

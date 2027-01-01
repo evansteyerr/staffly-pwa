@@ -124,8 +124,8 @@ export function NouvelleOffre({ draft, today, urgentUntil, smic, canPublish, fir
         <TextField name="dress" label="Tenue (facultatif)" maxLength={200} hint="Exemple : chemise noire, chaussures fermées." defaultValue={draft?.dress ?? undefined} error={errors.dress} />
         <TextArea name="description" label="Description (facultatif)" maxLength={2000} hint="Le poste, l’équipe, l’ambiance. Parlez du travail, pas de la personne." defaultValue={draft?.description ?? undefined} error={errors.description} />
         {state.warning && (
-          <div tabIndex={-1} data-alerte role="alert" className="rounded-lg border border-danger p-4 outline-none">
-            <p className="font-semibold text-danger">Ce texte peut être discriminatoire</p>
+          <div tabIndex={-1} data-alerte role="alert" className="rounded-lg border-l-[5px] border-rouge bg-rouge-clair p-4 outline-none">
+            <p className="font-bold">Ce texte peut être discriminatoire</p>
             <ul className="my-2 list-disc pl-5">
               {state.warning.map(({ reason, term }) => <li key={reason}>« {term} » évoque un critère interdit : {reason}.</li>)}
             </ul>

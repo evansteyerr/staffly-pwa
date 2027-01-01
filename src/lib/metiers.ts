@@ -25,3 +25,8 @@ export const EXPERIENCES = {
 
 export const keys = <T extends object>(value: T) =>
   Object.keys(value) as [keyof T & string, ...(keyof T & string)[]];
+
+export type Famille = keyof typeof FAMILLES;
+/** Famille d'un métier, par identifiant ou par nom. */
+export const familyOf = (skill: string): Famille =>
+  METIERS.find(({ id, name }) => id === skill || name === skill)?.family ?? "salle";
